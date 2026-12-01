@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Tus invitados · Invitavale</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Great+Vibes&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/iv.css">
+</head>
+<body>
+<div id="demoBar" class="demo" hidden>
+  <span class="tag">Vista previa con datos de ejemplo</span>
+  <div class="seg" id="seg">
+    <span class="pill-bg" aria-hidden="true"></span>
+    <button data-v="panel" class="on">Panel del cliente</button>
+    <button data-v="guest">Lo que ve el invitado</button>
+  </div>
+  <label class="tag" style="display:flex;align-items:center;gap:8px;margin:0;font-weight:500">Evento
+    <select id="demoEv" style="width:auto;margin:0;min-height:38px;padding:6px 10px;font-size:14px;color:var(--ink)">
+      <option value="boda-laura-andres">Boda (invitados + regalos)</option>
+      <option value="revelacion-baby-martinez">Revelación (invitados + votos)</option>
+    </select></label>
+  <a class="link" href="admin.html">Tu panel de administrador →</a>
+</div>
+
+<main>
+  <!-- Enlace incompleto -->
+  <section id="vGate" class="center" hidden>
+    <div class="lcard">
+      <div class="seal" aria-hidden="true">i</div>
+      <h1>Enlace incompleto</h1>
+      <p class="sub">Para ver tu lista de invitados abre el enlace completo que te envió Invitavale.</p>
+    </div>
+  </section>
+
+  <!-- Evento terminado y borrado -->
+  <section id="vEnd" class="center fin" hidden>
+    <div class="lcard">
+      <div class="seal" aria-hidden="true" data-fx>✓</div>
+      <p class="brand" data-fx id="endTipo"></p>
+      <h1 data-fx id="endTit"></h1>
+      <p class="sub" data-fx id="endSub"></p>
+      <div class="stats" data-fx="kids" id="endStats"></div>
+    </div>
+  </section>
+
+  <!-- Entrar con PIN -->
+  <section id="vLogin" class="center" hidden>
+    <div class="lcard">
+      <div class="seal" aria-hidden="true" data-fx>V</div>
+      <p class="brand" data-fx>Invitavale</p>
+      <h1 data-fx="words">Tus invitados</h1>
+      <p class="sub" data-fx>Escribe el PIN que te dimos para ver y crear tus invitaciones.</p>
+      <form id="lgForm" data-fx>
+        <label for="lgPin">PIN</label>
+        <input id="lgPin" type="password" inputmode="numeric" autocomplete="current-password" required>
+        <button class="btn pri wide" style="margin-top:16px" data-magnetic="0.12">Entrar</button>
+        <p id="lgErr" class="err" role="alert"></p>
+      </form>
+    </div>
+  </section>
+
+  <!-- Panel del cliente -->
+  <section id="vPanel" hidden>
+    <header class="ph">
+      <div>
+        <p class="brand" data-fx>Lista de invitados</p>
+        <h1 id="pTit" data-fx="words"></h1>
+        <p id="pSub" class="sub" data-fx></p>
+        <div id="pChips" class="chips" data-fx="kids"></div>
+      </div>
+      <div class="ph-r" data-fx="kids">
+        <a id="pVer" class="btn" target="_blank" rel="noopener">Ver invitación</a>
+        <button id="pRef" class="btn">Actualizar</button>
+      </div>
+    </header>
+
+    <div id="aviso"></div>
+    <nav class="tabs" id="tabs" aria-label="Secciones" data-fx hidden></nav>
+
+    <div id="tInv" class="tab">
+    <section class="hero" aria-label="Resumen" data-fx>
+      <div class="big"><span class="n" id="hN">0</span><span class="of" id="hOf"></span><span class="pct" id="hPct"></span></div>
+      <div class="bar" id="hBar" aria-hidden="true">
+        <i class="c-si" data-w="0" style="width:0"></i><i class="c-vio" data-w="0" style="width:0"></i><i class="c-no" data-w="0" style="width:0"></i><i class="c-nada" data-w="0" style="width:0"></i>
+      </div>
+      <div class="tiles" id="tiles"></div>
+    </section>
+
+    <div class="grid">
+      <aside class="card add" data-fx>
+        <h2>Nueva invitación</h2>
+        <label for="fNom">Nombre que saldrá en la invitación</label>
+        <input id="fNom" maxlength="120" placeholder="Ej. Familia Pérez o Dra. Bencosme" autocomplete="off">
+        <div class="lbl">Lugares reservados</div>
+        <div class="step"><button id="fMenos" aria-label="Menos lugares">−</button><output id="fPases">1</output><button id="fMas" aria-label="Más lugares">+</button></div>
+        <label for="fTel">WhatsApp del invitado <span style="font-weight:400;color:var(--mut)">(opcional)</span></label>
+        <input id="fTel" inputmode="tel" placeholder="809 555 1234" autocomplete="off">
+        <details id="fGrupo">
+          <summary>Agregar el nombre de cada persona</summary>
+          <p class="hint">Al abrir, la invitación preguntará “¿Quién eres?”. Así sabrás quién de la familia la vio y quién va.</p>
+          <div class="chipin" id="fChips"></div>
+          <div class="row2" style="margin-top:8px"><input id="fMiem" placeholder="Nombre de una persona" style="margin:0" autocomplete="off"><button class="btn" id="fMiemAdd" type="button">Añadir</button></div>
+        </details>
+        <button class="btn pri wide" id="fCrear" data-magnetic="0.1">Crear invitación</button>
+        <div id="fRes"></div>
+      </aside>
+
+      <section class="card" data-fx>
+        <div class="lt">
+          <h2 id="lTit">Invitaciones</h2>
+          <div class="tools">
+            <input id="lBus" type="search" placeholder="Buscar invitado" aria-label="Buscar invitado">
+            <select id="lOrd" aria-label="Ordenar">
+              <option value="recientes">Más recientes</option>
+              <option value="actividad">Última actividad</option>
+              <option value="nombre">Nombre A–Z</option>
+            </select>
+            <button id="lXls" class="btn">Descargar Excel</button>
+          </div>
+        </div>
+        <ul class="l" id="lista"></ul>
+        <div id="sinLink"></div>
+      </section>
+    </div>
+    </div>
+
+    <!-- Mesa de regalos -->
+    <div id="tReg" class="tab" hidden>
+      <section class="hero" aria-label="Resumen de regalos">
+        <div class="big"><span class="n" id="rN">0</span><span class="of" id="rOf"></span><span class="pct" id="rPct"></span></div>
+        <div class="bar" id="rBar" aria-hidden="true"><i class="c-tomado" data-w="0" style="width:0"></i><i class="c-libre" data-w="0" style="width:0"></i><i class="c-ret" data-w="0" style="width:0"></i></div>
+        <div class="tiles t4" id="rTiles"></div>
+      </section>
+      <section class="card">
+        <div class="lt"><h2 id="rTit">Todos los regalos</h2><div class="tools"><input id="rBus" type="search" placeholder="Buscar regalo o persona" aria-label="Buscar regalo o persona"></div></div>
+        <p class="hint" style="margin-top:-6px">Si quitas un regalo de la lista, en la invitación aparece como no disponible y nadie puede elegirlo.</p>
+        <div id="rLista"></div>
+      </section>
+    </div>
+
+    <!-- Votos de revelación -->
+    <div id="tRev" class="tab" hidden>
+      <section class="hero" aria-label="Resumen de votos">
+        <p class="lider" id="vLider"></p>
+        <div class="bar" id="vBar" aria-hidden="true"><i class="c-nina" data-w="0" style="width:0"></i><i class="c-nino" data-w="0" style="width:0"></i><i class="c-sorpresa" data-w="0" style="width:0"></i></div>
+        <div class="duelo" id="vDuelo"></div>
+      </section>
+      <section class="card">
+        <div class="lt"><h2 id="vTit">Todos los votos</h2><div class="tools"><input id="vBus" type="search" placeholder="Buscar persona" aria-label="Buscar persona"></div></div>
+        <ul class="l" id="vLista"></ul>
+      </section>
+    </div>
+  </section>
+
+  <!-- Lo que ve el invitado (solo en la vista previa) -->
+  <section id="vGuest" hidden>
+    <div class="gwrap">
+      <div class="gside">
+        <p class="brand" data-fx>Dentro de la invitación</p>
+        <h1 data-fx="words">Lo que ve el invitado</h1>
+        <p class="sub" data-fx>Cada invitado abre su propio enlace. La invitación lo saluda por su nombre, registra que la abrió y le deja confirmar ahí mismo.</p>
+        <div data-fx>
+          <label for="gSel">Probar como</label>
+          <select id="gSel"></select>
+          <p class="hint">Confirma aquí y vuelve a “Panel del cliente”: el cambio aparece enseguida. El diseño de este teléfono es solo un ejemplo; cada invitación usa el suyo.</p>
+        </div>
+      </div>
+      <div class="phone" data-fx><div class="scr" id="gScr"></div></div>
+    </div>
+  </section>
+</main>
+
+<div id="modal" class="modal" hidden><div class="box" role="dialog" aria-modal="true" id="mbox" data-lenis-prevent></div></div>
+<div id="toast" class="toast" role="status"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+<script src="https://unpkg.com/lenis@1.1.13/dist/lenis.min.js"></script>
+<script src="assets/iv-core.js"></script>
+<script>
+{
+const { TIPOS, fechaCorta, diasHasta, DEMO, FORCE_DEMO, q, $, esc, store, rpc, lug, veces, hace, fmtFecha, fmtHora, dia, telFmt, telWa, copiar, ICON, fx, toast, modal, G } = IV;
+const S = { ev: q.get('e'), pin: null, data: null, f: 'todos', bus: '', ord: 'recientes', chips: [], pases: 1, primera: true, tab: 'inv', reg: null, rev: null, rf: 'todos', rbus: '', vf: 'todos', vbus: '', tabsKey: '' };
+
+const EST = { todos: 'Todas', nada: 'Sin abrir', vio: 'Vieron, sin responder', si: 'Confirmaron', no: 'No asistirán' };
+const PILL = { nada: 'Sin abrir', vio: 'La vio', si: 'Asistirá', no: 'No asistirá' };
+const MPILL = { si: 'va', no: 'no va', vio: 'la vio', nada: 'sin abrir' };
+const est = g => g.asiste === true ? 'si' : g.asiste === false ? 'no' : (g.vistas > 0 ? 'vio' : 'nada');
+const mest = m => m.asiste === true ? 'si' : m.asiste === false ? 'no' : (m.vistas > 0 ? 'vio' : 'nada');
+const ini = n => (n.replace(/^(familia|fam\.|dra?\.|ing\.|lic\.|sr\.|sra\.|los|las|tía|tío|pastor)\s+/i, '').split(/\s+|&/).filter(Boolean).slice(0, 2).map(w => w[0]).join('') || '?').toUpperCase();
+const linkDe = g => { const b = S.data.evento.url_invitacion || ''; return b + (b.includes('?') ? '&' : '?') + 'i=' + g.codigo };
+const waDe = g => { const e = S.data.evento; const msg = `Hola ${g.nombre}, con mucho cariño te invitamos a ${e.titulo}. Aquí está tu invitación personal, donde también puedes confirmar tu asistencia:\n${linkDe(g)}`; return `https://wa.me/${telWa(g.telefono)}?text=${encodeURIComponent(msg)}` };
+const VISTAS = ['vGate', 'vLogin', 'vPanel', 'vGuest', 'vEnd'];
+function show(v) { VISTAS.forEach(id => $(id).hidden = id !== v); window.scrollTo(0, 0); fx.intro($(v)); fx.magnetic($(v)) }
+
+/* ---------- datos del panel ---------- */
+async function cargar(silencioso) {
+  try {
+    S.data = await rpc('rsvp_cli_panel', { p_event: S.ev, p_pin: S.pin });
+    if (!S.data || !S.data.evento) throw new Error('Este evento no existe.');
+    pintar(!silencioso); return true;
+  } catch (e) { if (!silencioso) toast(e.message); return false }
+}
+
+function pintar(animar) {
+  const e = S.data.evento, I = S.data.invitados;
+  if (e.estado === 'borrado') { pintarFin(e); return }
+  if (!$('vEnd').hidden) show('vPanel');
+  pintarAviso(e); pintarTabs();
+  if ($('pTit').dataset.split !== e.titulo) { $('pTit').textContent = e.titulo; delete $('pTit').dataset.split }
+  $('pSub').textContent = [e.fecha_evento && (fmtFecha(e.fecha_evento) + ' · ' + fmtHora(e.fecha_evento)), e.lugar].filter(Boolean).join(' · ');
+  const dias = e.fecha_evento ? Math.ceil((new Date(e.fecha_evento) - Date.now()) / 864e5) : null;
+  $('pChips').innerHTML = [dias != null && dias >= 0 ? `<span class="chip gold">${dias === 0 ? 'Es hoy' : dias === 1 ? 'Falta 1 día' : 'Faltan ' + dias + ' días'}</span>` : '', e.fecha_limite ? `<span class="chip">Confirmar hasta el ${esc(dia(e.fecha_limite))}</span>` : ''].join('');
+  $('pVer').href = e.url_invitacion || '#';
+
+  const c = { nada: 0, vio: 0, si: 0, no: 0 }, pl = { nada: 0, vio: 0, si: 0, no: 0 }; let lugares = 0, pers = 0, abiertas = 0;
+  for (const g of I) { const s = est(g); c[s]++; pl[s] += g.pases; lugares += g.pases; if (s === 'si') pers += g.cantidad || 0; if (g.vistas > 0 || g.asiste != null) abiertas++ }
+  fx.num($('hN'), pers);
+  $('hOf').textContent = `de ${lug(lugares)} confirmados`;
+  $('hPct').textContent = I.length ? `${Math.round(abiertas / I.length * 100)}% de las ${I.length} invitaciones ya fue abierta` : 'Crea tu primera invitación para empezar.';
+  const segs = [...$('hBar').children];
+  ['si', 'vio', 'no', 'nada'].forEach((s, i) => segs[i].dataset.w = I.length ? (c[s] / I.length * 100).toFixed(2) : 0);
+  fx.bar(segs);
+
+  const sub = { todos: lug(lugares), nada: `${lug(pl.nada)} por saber`, vio: 'conviene recordarles', si: `${pers} ${pers === 1 ? 'persona' : 'personas'}`, no: `${lug(pl.no)} liberados` };
+  if (!$('tiles').children.length) $('tiles').innerHTML = ['todos', 'si', 'vio', 'nada', 'no'].map(s => `<button class="tile c-${s}" data-f="${s}"><span class="t"><span class="dot"></span>${EST[s]}</span><b>0</b><small></small></button>`).join('');
+  for (const t of $('tiles').children) {
+    const s = t.dataset.f; t.classList.toggle('on', S.f === s); t.setAttribute('aria-pressed', S.f === s);
+    fx.num(t.querySelector('b'), s === 'todos' ? I.length : c[s]); t.querySelector('small').textContent = sub[s];
+  }
+  if (S.primera && fx.on && G) G.fromTo('#tiles .tile', { y: 18, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 0.8, stagger: 0.07, ease: 'power4.out', delay: 0.35 });
+  lista(animar);
+  S.primera = false;
+
+  const sl = S.data.respuestas_sin_link || [];
+  $('sinLink').innerHTML = sl.length ? `<h2 style="font-size:20px;margin:26px 0 6px">Respuestas sin enlace personal</h2><p class="hint">Personas que confirmaron desde el enlace general de la invitación.</p><ul class="l">${sl.map(r => { const s = r.asiste ? 'si' : 'no'; return `<li class="row c-${s}"><div class="av">${esc(ini(r.nombre))}</div><div><div class="top"><b>${esc(r.nombre)}</b><span class="pill"><span class="dot"></span>${PILL[s]}</span></div><div class="actv">${r.asiste ? 'Van ' + r.cantidad : 'No podrá asistir'} · ${esc(hace(r.respondido_at))}</div>${r.mensaje ? `<p class="msg">“${esc(r.mensaje)}”</p>` : ''}</div></li>` }).join('')}</ul>` : '';
+}
+
+function lista(animar) {
+  let I = [...S.data.invitados];
+  if (S.f !== 'todos') I = I.filter(g => est(g) === S.f);
+  const norm = s => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+  const b = norm(S.bus.trim());
+  if (b) I = I.filter(g => norm(g.nombre + ' ' + (g.miembros || []).map(m => m.nombre).join(' ') + ' ' + (g.telefono || '')).includes(b));
+  const act = g => Math.max(+new Date(g.respondido_at || 0), +new Date(g.ultima_vista || 0));
+  if (S.ord === 'nombre') I.sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
+  else if (S.ord === 'actividad') I.sort((a, b) => act(b) - act(a));
+  else I.sort((a, b) => new Date(b.creado || 0) - new Date(a.creado || 0));
+  $('lTit').textContent = S.f === 'todos' ? 'Invitaciones' : EST[S.f];
+  if (!I.length) { $('lista').innerHTML = `<li class="empty">${S.data.invitados.length ? 'No hay invitaciones con este filtro.' : 'Aún no hay invitaciones. Crea la primera con el formulario.'}</li>`; return }
+  $('lista').innerHTML = I.map(g => {
+    const s = est(g); let a;
+    if (s === 'si') a = `Confirmó <b>${g.cantidad} de ${g.pases}</b> · ${hace(g.respondido_at)}`;
+    else if (s === 'no') a = `Respondió que no podrá asistir · ${hace(g.respondido_at)}`;
+    else if (s === 'vio') a = `Abrió la invitación ${veces(g.vistas)} · última ${hace(g.ultima_vista)}`;
+    else a = 'Todavía no abre la invitación';
+    if ((s === 'si' || s === 'no') && g.vistas) a += ` · la abrió ${veces(g.vistas)}`;
+    const mem = (g.miembros || []).length ? `<div class="mem">${g.miembros.map(m => { const ms = mest(m); return `<span class="c-${ms}"><span class="dot"></span>${esc(m.nombre)} · ${MPILL[ms]}</span>` }).join('')}</div>` : '';
+    return `<li class="row c-${s}" data-id="${g.id}">
+      <div class="av">${esc(ini(g.nombre))}</div>
+      <div><div class="top"><b>${esc(g.nombre)}</b><span class="pill"><span class="dot"></span>${PILL[s]}</span></div>
+        <div class="meta">${lug(g.pases)}${g.telefono ? ' · ' + esc(telFmt(g.telefono)) : ''}</div>
+        <div class="actv">${a}</div>${mem}${g.mensaje ? `<p class="msg">“${esc(g.mensaje)}”</p>` : ''}</div>
+      <div class="ib">
+        <button data-a="copy" data-id="${g.id}" aria-label="Copiar enlace de ${esc(g.nombre)}" title="Copiar enlace">${ICON.copy}</button>
+        <a href="${esc(waDe(g))}" target="_blank" rel="noopener" aria-label="Enviar por WhatsApp a ${esc(g.nombre)}" title="Enviar por WhatsApp">${ICON.wa}</a>
+        <button data-a="edit" data-id="${g.id}" aria-label="Editar ${esc(g.nombre)}" title="Editar">${ICON.edit}</button>
+        <button data-a="del" data-id="${g.id}" aria-label="Borrar ${esc(g.nombre)}" title="Borrar">${ICON.del}</button>
+      </div></li>`;
+  }).join('');
+  fx.rows($('lista'), animar);
+}
+
+$('tiles').addEventListener('click', async e => {
+  const t = e.target.closest('.tile'); if (!t) return;
+  S.f = S.f === t.dataset.f ? 'todos' : t.dataset.f;
+  for (const x of $('tiles').children) { x.classList.toggle('on', S.f === x.dataset.f); x.setAttribute('aria-pressed', S.f === x.dataset.f) }
+  await fx.out($('lista')); lista(true);
+});
+$('lBus').addEventListener('input', e => { S.bus = e.target.value; lista(false) });
+$('lOrd').addEventListener('change', async e => { S.ord = e.target.value; await fx.out($('lista')); lista(true) });
+$('pRef').onclick = async () => { if (await cargar(true)) { if (S.tab === 'reg') await cargarReg(false); if (S.tab === 'rev') await cargarRev(false); toast('Datos actualizados') } };
+$('lista').addEventListener('click', e => {
+  const b = e.target.closest('button[data-a]'); if (!b) return;
+  const g = S.data.invitados.find(x => x.id === b.dataset.id); if (!g) return;
+  if (b.dataset.a === 'copy') copiar(linkDe(g));
+  if (b.dataset.a === 'edit') editar(g);
+  if (b.dataset.a === 'del') modal(`<h2>¿Borrar a ${esc(g.nombre)}?</h2><p class="sub">Su enlace dejará de funcionar y se borrará su confirmación.</p><div class="acts"><button class="btn" data-x>Cancelar</button><button class="btn pri" data-ok>Borrar</button></div>`, async () => {
+    await rpc('rsvp_cli_eliminar', { p_event: S.ev, p_pin: S.pin, p_id: g.id });
+    const row = b.closest('.row');
+    if (fx.on && row) await G.to(row, { autoAlpha: 0, x: -24, height: 0, paddingTop: 0, paddingBottom: 0, duration: 0.45, ease: 'power3.inOut' });
+    await cargar(true); toast('Invitación borrada');
+  });
+});
+function editar(g) {
+  modal(`<h2>Editar invitación</h2>
+   <label for="eNom">Nombre en la invitación</label><input id="eNom" maxlength="120" value="${esc(g.nombre)}">
+   <label for="ePas">Lugares reservados</label><input id="ePas" type="number" min="1" max="50" value="${g.pases}">
+   <label for="eTel">WhatsApp</label><input id="eTel" inputmode="tel" value="${esc(g.telefono || '')}">
+   <label for="eMie">Nombres de cada persona (uno por línea)</label><textarea id="eMie" placeholder="Opcional">${esc((g.miembros || []).map(m => m.nombre).join('\n'))}</textarea>
+   <p class="hint">Si escribes nombres, los lugares serán la cantidad de nombres.</p>
+   <div class="acts"><button class="btn" data-x>Cancelar</button><button class="btn pri" data-ok>Guardar</button></div>`,
+  async () => {
+    const n = $('eNom').value.trim(); if (!n) throw new Error('Escribe el nombre');
+    await rpc('rsvp_cli_editar', { p_event: S.ev, p_pin: S.pin, p_id: g.id, p_nombre: n, p_pases: +$('ePas').value || 1, p_telefono: $('eTel').value, p_miembros: $('eMie').value.split('\n').map(s => s.trim()).filter(Boolean) });
+    await cargar(true); fx.glow(document.querySelector(`.row[data-id="${g.id}"]`)); toast('Cambios guardados');
+  });
+}
+
+
+/* ---------- aviso de borrado y evento terminado ---------- */
+const IC_WARN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/></svg>';
+const IC_INFO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>';
+function pintarAviso(e) {
+  let h = '';
+  if (e.estado === 'lista' && e.fecha_borrado) {
+    const d = diasHasta(e.fecha_borrado), paso = e.fecha_evento && new Date(e.fecha_evento) < new Date();
+    if (d <= 7) h = `<div class="aviso rojo" role="status">${IC_WARN}<div><b>Los datos de este evento se borrarán el ${esc(fechaCorta(e.fecha_borrado))}${d <= 1 ? (d <= 0 ? ' (hoy)' : ' (mañana)') : ''}</b><p>La lista de invitados, las confirmaciones${e.modulos && e.modulos.regalos ? ', la mesa de regalos' : ''}${e.modulos && e.modulos.revelacion ? ', los votos' : ''} y quién vio la invitación se eliminan 30 días después del evento. Descarga el Excel si quieres guardar una copia.</p><div class="acts"><button class="btn sbtn" data-xls>Descargar Excel</button></div></div></div>`;
+    else if (paso) h = `<div class="aviso azul" role="status">${IC_INFO}<div><b>El evento ya pasó</b><p>Puedes seguir viendo todo hasta el ${esc(fechaCorta(e.fecha_borrado))}. Ese día se borran los datos.</p></div></div>`;
+  }
+  if ($('aviso').dataset.h !== h) { $('aviso').innerHTML = h; $('aviso').dataset.h = h; fx.pop($('aviso').firstElementChild) }
+}
+$('aviso').addEventListener('click', e => { if (e.target.closest('[data-xls]')) $('lXls').click() });
+function pintarFin(e) {
+  const r = e.resumen || {};
+  $('endTipo').textContent = TIPOS[e.tipo] || 'Evento';
+  $('endTit').textContent = e.titulo;
+  $('endSub').textContent = `Este evento terminó y, como estaba previsto, sus datos se borraron el ${fechaCorta(e.borrado_at)}. ¡Gracias por celebrar con Invitavale!`;
+  const st = [['Invitaciones enviadas', r.invitaciones], ['Personas confirmadas', r.personas_confirmadas], ['Veces que se abrió', r.vistas], [e.tipo === 'revelacion' ? 'Votos' : 'Regalos elegidos', e.tipo === 'revelacion' ? r.votos : r.regalos_tomados]];
+  $('endStats').innerHTML = st.filter(x => x[1] != null).map(x => `<div><b>${+x[1]}</b><small>${x[0]}</small></div>`).join('');
+  show('vEnd');
+}
+
+/* ---------- pestañas ---------- */
+const TIC = {
+  inv: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/></svg>',
+  reg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7M7.5 8a2.5 2.5 0 0 1 0-5C11 3 12 8 12 8s1-5 4.5-5a2.5 2.5 0 0 1 0 5"/></svg>',
+  rev: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 14c1.5-1.5 3-3.2 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.8 0-3 .5-4.5 2-1.5-1.5-2.7-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4 3 5.5l7 7Z"/></svg>'
+};
+function pintarTabs() {
+  const e = S.data.evento, m = e.modulos || {};
+  const t = [['inv', 'Invitados', S.data.invitados.length]];
+  if (m.regalos) t.push(['reg', 'Mesa de regalos', S.reg ? S.reg.items.length : '']);
+  if (m.revelacion) t.push(['rev', 'Votos de revelación', S.rev ? S.rev.votos.length : '']);
+  const key = e.event + ':' + t.map(x => x[0]).join(',');
+  if (S.tabsKey !== key) {
+    S.tabsKey = key;
+    if (!t.find(x => x[0] === S.tab)) S.tab = 'inv';
+    $('tabs').hidden = t.length === 1;
+    $('tabs').innerHTML = t.map(([k, l]) => `<button data-t="${k}" class="${S.tab === k ? 'on' : ''}" aria-pressed="${S.tab === k}">${TIC[k]}${l}<span class="cnt"></span></button>`).join('') + '<span class="ink" aria-hidden="true"></span>';
+    ['inv', 'reg', 'rev'].forEach(k => $('t' + k[0].toUpperCase() + k.slice(1)).hidden = k !== S.tab);
+    requestAnimationFrame(() => tinta(true));
+    // carga los datos de cada módulo para mostrar los números en las pestañas
+    if (m.regalos && !S.reg) cargarReg(false);
+    if (m.revelacion && !S.rev) cargarRev(false);
+  }
+  t.forEach(([k, , c]) => { const b = $('tabs').querySelector(`[data-t="${k}"] .cnt`); if (b) b.textContent = c === '' ? '' : c });
+}
+function tinta(inst) {
+  const b = $('tabs').querySelector('button.on'), ink = $('tabs').querySelector('.ink'); if (!b || !ink) return;
+  const v = { x: b.offsetLeft, width: b.offsetWidth };
+  if (!fx.on) return; if (inst) G.set(ink, v); else G.to(ink, { ...v, duration: 0.5, ease: 'power3.out' });
+}
+addEventListener('resize', () => tinta(true));
+$('tabs').addEventListener('click', e => { const b = e.target.closest('button[data-t]'); if (b && b.dataset.t !== S.tab) abrirTab(b.dataset.t) });
+async function abrirTab(t) {
+  S.tab = t;
+  $('tabs').querySelectorAll('button').forEach(b => { b.classList.toggle('on', b.dataset.t === t); b.setAttribute('aria-pressed', b.dataset.t === t) });
+  tinta();
+  const panes = { inv: 'tInv', reg: 'tReg', rev: 'tRev' };
+  const cur = Object.values(panes).map($).find(x => !x.hidden);
+  if (cur && fx.on) await G.to(cur, { autoAlpha: 0, y: 10, duration: 0.2, ease: 'power2.in' });
+  Object.entries(panes).forEach(([k, id]) => { $(id).hidden = k !== t; if (fx.on) G.set($(id), { autoAlpha: 1, y: 0 }) });
+  const pane = $(panes[t]);
+  if (fx.on) G.fromTo(pane.children, { y: 26, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 0.85, stagger: 0.09, ease: 'power4.out' });
+  if (t === 'reg') { if (S.reg) pintarReg(true); await cargarReg(true) }
+  if (t === 'rev') { if (S.rev) pintarRev(true); await cargarRev(true) }
+  if (t === 'inv') lista(true);
+}
+
+/* ---------- mesa de regalos ---------- */
+const IC_GIFT = TIC.reg;
+const RST = { todos: 'Todos', libre: 'Disponibles', tomado: 'Ya elegidos', ret: 'Quitados de la lista' };
+const RPILL = { libre: 'Disponible', tomado: 'Elegido', ret: 'Quitado' };
+const rest = r => r.retirado ? 'ret' : r.tomado_por ? 'tomado' : 'libre';
+async function cargarReg(animar) {
+  try { S.reg = await rpc('rsvp_cli_regalos', { p_event: S.ev, p_pin: S.pin }); pintarTabs(); if (S.tab === 'reg') pintarReg(animar) } catch (e) { toast(e.message) }
+}
+function pintarReg(animar) {
+  const I = S.reg.items, c = { libre: 0, tomado: 0, ret: 0 }; I.forEach(r => c[rest(r)]++);
+  const total = I.length, pers = new Set(I.filter(r => rest(r) === 'tomado').map(r => r.tomado_por.trim().toLowerCase())).size;
+  fx.num($('rN'), c.tomado);
+  $('rOf').textContent = `de ${total} regalos ya fueron elegidos`;
+  $('rPct').textContent = total ? `${pers} ${pers === 1 ? 'persona eligió' : 'personas eligieron'} regalo · ${c.libre} siguen disponibles` : 'Esta mesa todavía no tiene regalos.';
+  const segs = [...$('rBar').children]; ['tomado', 'libre', 'ret'].forEach((k, i) => segs[i].dataset.w = total ? (c[k] / total * 100).toFixed(2) : 0); fx.bar(segs);
+  if (!$('rTiles').children.length) $('rTiles').innerHTML = ['todos', 'libre', 'tomado', 'ret'].map(k => `<button class="tile c-${k === 'todos' ? 'todos' : k}" data-f="${k}"><span class="t"><span class="dot"></span>${RST[k]}</span><b>0</b><small></small></button>`).join('');
+  const sub = { todos: 'en la mesa', libre: 'para elegir', tomado: 'con nombre de quien lo eligió', ret: 'no aparecen disponibles' };
+  for (const t of $('rTiles').children) { const k = t.dataset.f; t.classList.toggle('on', S.rf === k); fx.num(t.querySelector('b'), k === 'todos' ? total : c[k]); t.querySelector('small').textContent = sub[k] }
+  listaReg(animar);
+}
+function listaReg(animar) {
+  const norm = s => (s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+  let I = S.reg.items.filter(r => S.rf === 'todos' || rest(r) === S.rf);
+  const b = norm(S.rbus.trim()); if (b) I = I.filter(r => norm(r.nombre + ' ' + (r.tomado_por || '') + ' ' + (r.categoria || '')).includes(b));
+  $('rTit').textContent = S.rf === 'todos' ? 'Todos los regalos' : RST[S.rf];
+  if (!I.length) { $('rLista').innerHTML = `<p class="empty">${S.reg.items.length ? 'Ningún regalo coincide.' : 'Esta mesa todavía no tiene regalos. Pídele a Invitavale que los agregue.'}</p>`; return }
+  const grupos = {}; I.forEach(r => (grupos[r.categoria || 'Regalos'] ||= []).push(r));
+  const multi = Object.keys(grupos).length > 1;
+  $('rLista').innerHTML = Object.entries(grupos).map(([cat, rs]) => `${multi ? `<h3 class="gcat">${esc(cat)}</h3>` : ''}<ul class="l">${rs.map(r => {
+    const st = rest(r);
+    const a = st === 'tomado' ? `Lo eligió <b>${esc(r.tomado_por)}</b>${r.tomado_at ? ' · ' + hace(r.tomado_at) : ''}` : st === 'ret' ? 'Lo quitaste de la lista' : 'Disponible en la invitación';
+    const btn = st === 'tomado' ? `<button class="btn sbtn" data-r="liberar" data-id="${esc(r.id)}">Liberar</button>` : st === 'ret' ? `<button class="btn sbtn" data-r="restaurar" data-id="${esc(r.id)}">Volver a poner</button>` : `<button class="btn sbtn" data-r="retirar" data-id="${esc(r.id)}">Quitar de la lista</button>`;
+    return `<li class="row c-${st}${st === 'ret' ? ' ret' : ''}" data-id="${esc(r.id)}"><div class="gi">${IC_GIFT}</div><div><div class="top"><b>${esc(r.nombre)}</b><span class="pill"><span class="dot"></span>${RPILL[st]}</span></div><div class="actv">${a}</div></div><div class="ib">${btn}</div></li>`;
+  }).join('')}</ul>`).join('');
+  fx.rows($('rLista'), animar);
+}
+$('rTiles').addEventListener('click', async e => { const t = e.target.closest('.tile'); if (!t) return; S.rf = S.rf === t.dataset.f ? 'todos' : t.dataset.f; for (const x of $('rTiles').children) x.classList.toggle('on', S.rf === x.dataset.f); await fx.out($('rLista')); listaReg(true) });
+$('rBus').addEventListener('input', e => { S.rbus = e.target.value; listaReg(false) });
+$('rLista').addEventListener('click', e => {
+  const b = e.target.closest('button[data-r]'); if (!b) return; const r = S.reg.items.find(x => x.id === b.dataset.id); if (!r) return;
+  const hacer = async () => { await rpc('rsvp_cli_regalo', { p_event: S.ev, p_pin: S.pin, p_item: r.id, p_accion: b.dataset.r }); await cargarReg(false); fx.glow(document.querySelector(`#rLista .row[data-id="${CSS.escape(r.id)}"]`)) };
+  if (b.dataset.r === 'liberar') modal(`<h2>¿Liberar “${esc(r.nombre)}”?</h2><p class="sub">${esc(r.tomado_por)} lo había elegido. Volverá a aparecer disponible en la invitación para que otra persona lo elija.</p><div class="acts"><button class="btn" data-x>Cancelar</button><button class="btn pri" data-ok>Liberar regalo</button></div>`, async () => { await hacer(); toast('Regalo liberado') });
+  else { b.disabled = true; hacer().then(() => toast(b.dataset.r === 'retirar' ? 'Regalo quitado de la lista' : 'Regalo disponible otra vez')).catch(err => { toast(err.message); b.disabled = false }) }
+});
+
+/* ---------- votos de revelación ---------- */
+const EQ = { nina: 'Niña', nino: 'Niño', sorpresa: 'Que Dios nos sorprenda' };
+async function cargarRev(animar) {
+  try { S.rev = await rpc('rsvp_cli_revelacion', { p_event: S.ev, p_pin: S.pin }); pintarTabs(); if (S.tab === 'rev') pintarRev(animar) } catch (e) { toast(e.message) }
+}
+function pintarRev(animar) {
+  const c = S.rev.conteo, total = (c.nina || 0) + (c.nino || 0) + (c.sorpresa || 0);
+  const pct = k => total ? Math.round((c[k] || 0) / total * 100) : 0;
+  const orden = ['nina', 'nino', 'sorpresa'].sort((a, b) => (c[b] || 0) - (c[a] || 0));
+  const top = orden.filter(k => (c[k] || 0) === (c[orden[0]] || 0));
+  $('vLider').innerHTML = !total ? 'Todavía no hay votos. Aparecerán aquí cuando los invitados voten en la invitación.'
+    : top.length > 1 ? `Empate entre ${top.map(k => `<span class="c-${k}">${EQ[k]}</span>`).join(' y ')} · ${total} votos`
+    : `Va ganando <span class="c-${top[0]}">${EQ[top[0]]}</span> con ${pct(top[0])}% · ${total} ${total === 1 ? 'voto' : 'votos'}`;
+  const segs = [...$('vBar').children]; ['nina', 'nino', 'sorpresa'].forEach((k, i) => segs[i].dataset.w = total ? ((c[k] || 0) / total * 100).toFixed(2) : 0); fx.bar(segs);
+  if (!$('vDuelo').children.length) $('vDuelo').innerHTML = ['nina', 'nino', 'sorpresa'].map(k => `<button class="lado c-${k}" data-f="${k}"><span class="pc"><span data-p>0</span>%</span><b>${EQ[k]}</b><small data-n></small></button>`).join('');
+  for (const d of $('vDuelo').children) { const k = d.dataset.f; d.classList.toggle('on', S.vf === k); fx.num(d.querySelector('[data-p]'), pct(k)); d.querySelector('[data-n]').textContent = `${c[k] || 0} ${(c[k] || 0) === 1 ? 'voto' : 'votos'}` }
+  listaRev(animar);
+}
+function listaRev(animar) {
+  const norm = s => (s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+  let V = S.rev.votos.filter(v => S.vf === 'todos' || v.equipo === S.vf);
+  const b = norm(S.vbus.trim()); if (b) V = V.filter(v => norm(v.nombre).includes(b));
+  $('vTit').textContent = S.vf === 'todos' ? 'Todos los votos' : 'Votaron por ' + EQ[S.vf];
+  if (!V.length) { $('vLista').innerHTML = `<li class="empty">${S.rev.votos.length ? 'Ningún voto coincide.' : 'Todavía no hay votos.'}</li>`; return }
+  $('vLista').innerHTML = V.map(v => `<li class="row c-${v.equipo}" data-id="${esc(v.id)}"><div class="av">${esc(ini(v.nombre))}</div><div><div class="top"><b>${esc(v.nombre)}</b><span class="pill"><span class="dot"></span>${EQ[v.equipo]}</span></div><div class="actv">Votó ${hace(v.fecha)}</div></div><div class="ib"><button data-v="${esc(v.id)}" aria-label="Borrar el voto de ${esc(v.nombre)}" title="Borrar voto">${ICON.del}</button></div></li>`).join('');
+  fx.rows($('vLista'), animar);
+}
+$('vDuelo').addEventListener('click', async e => { const t = e.target.closest('.lado'); if (!t) return; S.vf = S.vf === t.dataset.f ? 'todos' : t.dataset.f; for (const x of $('vDuelo').children) x.classList.toggle('on', S.vf === x.dataset.f); await fx.out($('vLista')); listaRev(true) });
+$('vBus').addEventListener('input', e => { S.vbus = e.target.value; listaRev(false) });
+$('vLista').addEventListener('click', e => {
+  const b = e.target.closest('button[data-v]'); if (!b) return; const v = S.rev.votos.find(x => x.id === b.dataset.v); if (!v) return;
+  modal(`<h2>¿Borrar el voto de ${esc(v.nombre)}?</h2><p class="sub">Su voto por “${EQ[v.equipo]}” dejará de contar. Si vuelve a votar desde la invitación, aparecerá de nuevo.</p><div class="acts"><button class="btn" data-x>Cancelar</button><button class="btn pri" data-ok>Borrar voto</button></div>`, async () => {
+    await rpc('rsvp_cli_voto_eliminar', { p_event: S.ev, p_pin: S.pin, p_id: v.id });
+    const row = b.closest('.row'); if (fx.on && row) await G.to(row, { autoAlpha: 0, x: -24, height: 0, paddingTop: 0, paddingBottom: 0, duration: 0.45, ease: 'power3.inOut' });
+    await cargarRev(false); toast('Voto borrado');
+  });
+});
+
+/* ---------- nueva invitación ---------- */
+function pintarForm() {
+  $('fPases').textContent = S.chips.length || S.pases; $('fMenos').disabled = $('fMas').disabled = !!S.chips.length;
+  $('fChips').innerHTML = S.chips.map((c, i) => `<span class="chip">${esc(c)}<button data-i="${i}" aria-label="Quitar ${esc(c)}">×</button></span>`).join('');
+}
+const bump = () => { if (fx.on) G.fromTo('#fPases', { scale: 1.25 }, { scale: 1, duration: 0.4, ease: 'power3.out' }) };
+$('fMenos').onclick = () => { S.pases = Math.max(1, S.pases - 1); pintarForm(); bump() };
+$('fMas').onclick = () => { S.pases = Math.min(50, S.pases + 1); pintarForm(); bump() };
+const addChip = () => { const v = $('fMiem').value.trim(); if (!v) return; S.chips.push(v); $('fMiem').value = ''; $('fMiem').focus(); pintarForm(); bump(); fx.pop($('fChips').lastElementChild) };
+$('fMiemAdd').onclick = addChip;
+$('fMiem').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); addChip() } });
+$('fChips').addEventListener('click', e => { const b = e.target.closest('button[data-i]'); if (b) { S.chips.splice(+b.dataset.i, 1); pintarForm() } });
+$('fNom').addEventListener('keydown', e => { if (e.key === 'Enter') $('fCrear').click() });
+$('fCrear').onclick = async () => {
+  const n = $('fNom').value.trim();
+  if (!n) { toast('Escribe el nombre del invitado'); $('fNom').focus(); if (fx.on) G.fromTo('#fNom', { x: -6 }, { x: 0, duration: 0.5, ease: 'power3.out' }); return }
+  const b = $('fCrear'); b.disabled = true;
+  try {
+    const r = await rpc('rsvp_cli_agregar', { p_event: S.ev, p_pin: S.pin, p_nombre: n, p_pases: S.pases, p_telefono: $('fTel').value, p_miembros: S.chips });
+    if (S.f !== 'todos' && S.f !== 'nada') { S.f = 'todos' }
+    await cargar(true);
+    const g = S.data.invitados.find(x => x.id === r.id) || { nombre: n, codigo: r.codigo, telefono: $('fTel').value };
+    $('fRes').innerHTML = `<div class="res"><p>Lista la invitación de ${esc(g.nombre)}</p><code>${esc(linkDe(g))}</code><div class="acts"><button class="btn" id="rCopy">${ICON.copy} Copiar</button><a class="btn wa" target="_blank" rel="noopener" href="${esc(waDe(g))}">Enviar por WhatsApp</a></div></div>`;
+    $('rCopy').onclick = () => copiar(linkDe(g));
+    fx.pop($('fRes').firstElementChild);
+    fx.glow(document.querySelector(`.row[data-id="${r.id}"]`));
+    $('fNom').value = ''; $('fTel').value = ''; S.chips = []; S.pases = 1; $('fGrupo').open = false; pintarForm(); $('fNom').focus();
+  } catch (e) { toast(e.message) }
+  b.disabled = false;
+};
+
+/* ---------- Excel ---------- */
+const cargarJs = src => new Promise((ok, ko) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => ko(new Error('No se pudo cargar el Excel. Revisa tu internet.')); document.head.appendChild(s) });
+$('lXls').onclick = async () => {
+  const I = S.data && S.data.invitados || []; if (!I.length) { toast('Aún no hay invitados'); return }
+  if (FORCE_DEMO) { toast('En tu web esto descarga el Excel; en la vista previa está desactivado'); return }
+  try {
+    if (!window.ExcelJS) await cargarJs('https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js');
+    const e = S.data.evento, wb = new ExcelJS.Workbook(), ws = wb.addWorksheet('Invitados', { views: [{ state: 'frozen', ySplit: 3, showGridLines: false }] });
+    ws.columns = [{ width: 5 }, { width: 32 }, { width: 9 }, { width: 16 }, { width: 20 }, { width: 11 }, { width: 10 }, { width: 18 }, { width: 40 }, { width: 50 }];
+    ws.mergeCells('A1:J1'); const t = ws.getCell('A1'); t.value = e.titulo + ' — Lista de invitados'; t.font = { name: 'Calibri', size: 16, bold: true, color: { argb: 'FF8C2F5F' } }; ws.getRow(1).height = 28;
+    const pers = I.reduce((a, g) => a + (g.asiste ? g.cantidad : 0), 0);
+    ws.mergeCells('A2:J2'); ws.getCell('A2').value = `${I.length} invitaciones · ${pers} personas confirmadas · generado el ${new Date().toLocaleDateString('es-DO')}`; ws.getCell('A2').font = { color: { argb: 'FF6B6475' } };
+    const h = ws.getRow(3); h.values = ['#', 'Invitado', 'Lugares', 'WhatsApp', 'Estado', 'Van', 'Vistas', 'Última vista', 'Mensaje', 'Enlace']; h.height = 24;
+    h.eachCell(c => { c.font = { bold: true, color: { argb: 'FFFFFFFF' } }; c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF8C2F5F' } }; c.alignment = { vertical: 'middle' } });
+    const col = { si: 'FFE3F4EB', no: 'FFFBE5E3', vio: 'FFFDF1D8', nada: 'FFF1EFF3' };
+    I.forEach((g, i) => {
+      const s = est(g);
+      const r = ws.addRow([i + 1, g.nombre + ((g.miembros || []).length ? ' (' + g.miembros.map(m => m.nombre + ': ' + MPILL[mest(m)]).join(', ') + ')' : ''), g.pases, telFmt(g.telefono), PILL[s], s === 'si' ? g.cantidad : '', g.vistas, g.ultima_vista ? new Date(g.ultima_vista) : '', g.mensaje || '', { text: linkDe(g), hyperlink: linkDe(g) }]);
+      r.getCell(5).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: col[s] } }; r.getCell(8).numFmt = 'dd/mm/yyyy h:mm'; r.getCell(10).font = { color: { argb: 'FF1D4ED8' }, underline: true }; r.alignment = { vertical: 'top', wrapText: true };
+    });
+    const buf = await wb.xlsx.writeBuffer(); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
+    a.download = 'Invitados - ' + e.titulo.replace(/[\\/:*?"<>|]/g, '') + '.xlsx'; document.body.appendChild(a); a.click(); a.remove();
+  } catch (err) { toast(err.message) }
+};
+
+/* ---------- entrar ---------- */
+$('lgForm').addEventListener('submit', async e => {
+  e.preventDefault(); const p = $('lgPin').value.trim(); $('lgErr').textContent = '';
+  const b = $('lgForm').querySelector('button'); b.disabled = true; S.pin = p;
+  if (await cargar(true)) { store.set('iv-pin:' + S.ev, p); show('vPanel'); pintar(true); iniciarAuto() }
+  else { $('lgErr').textContent = 'PIN incorrecto o sin conexión.'; if (fx.on) G.fromTo('#lgPin', { x: -8 }, { x: 0, duration: 0.6, ease: 'power3.out' }) }
+  b.disabled = false;
+});
+function iniciarAuto() { if (S.auto) return; S.auto = setInterval(async () => { if (document.hidden || $('vPanel').hidden || !$('modal').hidden) return; await cargar(true); if (S.tab === 'reg') cargarReg(false); if (S.tab === 'rev') cargarRev(false) }, 30000) }
+
+/* ---------- lo que ve el invitado (vista previa) ---------- */
+let gSel = null, gMiem = null, gCant = 1, gDone = false;
+const gG = () => S.data.invitados.find(x => x.id === gSel);
+function gOpciones() {
+  const I = S.data.invitados;
+  $('gSel').innerHTML = I.map(g => `<option value="${g.id}">${esc(g.nombre)}</option>`).join('');
+  if (!gSel || !I.find(g => g.id === gSel)) gSel = (I.find(g => g.miembros.length && g.asiste == null) || I[0]).id;
+  $('gSel').value = gSel;
+}
+async function gAbrir() {
+  const g = gG(); if (!g) return; const e = S.data.evento;
+  gMiem = null; gDone = g.asiste != null; gCant = g.cantidad || g.pases;
+  await rpc('rsvp_registrar_vista', { p_event: S.ev, p_codigo: g.codigo, p_dispositivo: 'Vista previa' });
+  const nm = e.titulo.replace(/^(boda de|xv años de|revelación|revelacion)\s*/i, '');
+  const etq = { boda: 'Nos casamos', xv: 'Mis XV años', revelacion: '¿Niño o niña?', baby_shower: 'Baby shower', cumpleanos: 'Mi cumpleaños' }[e.tipo] || 'Te invitamos';
+  $('gScr').innerHTML = `<div class="inv-top"><p class="sm">${esc(etq)}</p><p class="names">${esc(nm)}</p>
+    <svg class="orn" viewBox="0 0 120 14" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true"><path d="M0 7h48M72 7h48"/><path d="M60 1l6 6-6 6-6-6z"/></svg>
+    <p class="when">${esc(fmtFecha(e.fecha_evento))}<br>${esc(e.lugar || '')}</p></div><div class="inv-b" id="gB"></div>`;
+  gPaso(false);
+  if (fx.on) {
+    const s = $('gScr'), tl = G.timeline({ defaults: { ease: 'power4.out' } });
+    tl.fromTo(s.querySelector('.inv-top'), { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.6 })
+      .fromTo(s.querySelector('.sm'), { y: 12, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 0.7 }, '<0.1')
+      .fromTo(fx.words(s.querySelector('.names')), { yPercent: 110, autoAlpha: 0 }, { yPercent: 0, autoAlpha: 1, duration: 1.05, stagger: 0.09 }, '<0.1')
+      .fromTo(s.querySelector('.orn'), { scaleX: 0, autoAlpha: 0 }, { scaleX: 1, autoAlpha: 1, duration: 0.9 }, '<0.25')
+      .fromTo(s.querySelector('.when'), { y: 12, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 0.7 }, '<0.1')
+      .fromTo(s.querySelectorAll('#gB > *'), { y: 18, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 0.75, stagger: 0.07 }, '<0.15');
+  }
+}
+function gPaso(animar = true) {
+  const g = gG(), e = S.data.evento, grupo = g.miembros.length > 0; let body;
+  if (gDone) body = `<div class="thanks"><div class="ok"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></div><p class="hola">${g.asiste ? '¡Gracias por confirmar!' : 'Gracias por avisarnos'}</p><p class="res-l">${g.asiste ? (grupo ? g.miembros.filter(m => m.asiste).map(m => esc(m.nombre)).join(', ') + ' asistirán.' : 'Te esperamos con ' + lug(g.cantidad) + '.') : 'Te vamos a extrañar.'}</p><button class="inv-btn alt" id="gCambiar">Cambiar mi respuesta</button></div>`;
+  else if (grupo && !gMiem) body = `<h4>¿Quién eres?</h4><div class="who">${g.miembros.map(m => `<button data-m="${m.id}">${esc(m.nombre)}</button>`).join('')}</div>`;
+  else if (grupo) body = `<h4>¿Quiénes asistirán?</h4><div class="att">${g.miembros.map(m => `<label><input type="checkbox" value="${m.id}" ${m.asiste !== false ? 'checked' : ''}>${esc(m.nombre)}</label>`).join('')}</div><textarea id="gMsg" placeholder="Déjale un mensaje a los novios (opcional)"></textarea><button class="inv-btn" id="gOk" data-magnetic="0.08">Confirmar asistencia</button>`;
+  else body = `<h4>¿Cuántos asistirán?</h4><div class="inv-step"><button id="gM" aria-label="Menos">−</button><output id="gCantO">${gCant}</output><button id="gP" aria-label="Más">+</button></div><textarea id="gMsg" placeholder="Déjale un mensaje a los novios (opcional)"></textarea><button class="inv-btn" id="gOk" data-magnetic="0.08">Confirmar asistencia</button><button class="inv-btn alt" id="gNo">No podré asistir</button>`;
+  const quien = gMiem ? gMiem.nombre : g.nombre;
+  const linea = grupo && !gMiem ? 'Esta invitación es para ' + g.miembros.length + ' personas' : 'Hemos reservado ' + lug(g.pases) + (g.pases > 1 ? ' para ustedes' : ' para ti');
+  $('gB').innerHTML = `<p class="hola">Hola, ${esc(quien)}</p><p class="res-l">${linea}${e.fecha_limite && !gDone ? ' · confirma antes del ' + esc(dia(e.fecha_limite)) : ''}</p><div id="gBody">${body}</div>`;
+  if (animar && fx.on) G.fromTo('#gBody > *, #gB .hola', { y: 16, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 0.7, stagger: 0.06, ease: 'power4.out' });
+  if (gDone && fx.on) G.timeline({ delay: animar ? 0.15 : 0.9 }).fromTo('.thanks .ok', { scale: 0.6, autoAlpha: 0 }, { scale: 1, autoAlpha: 1, duration: 0.7, ease: 'power4.out' }).fromTo('.thanks .ok path', { strokeDashoffset: 30 }, { strokeDashoffset: 0, duration: 0.6, ease: 'power3.out' }, '<0.2');
+  fx.magnetic($('gB'));
+  const on = (id, f) => { const x = $(id); if (x) x.onclick = f };
+  $('gB').querySelectorAll('[data-m]').forEach(b => b.onclick = async () => { gMiem = g.miembros.find(m => m.id === b.dataset.m); await rpc('rsvp_registrar_vista_miembro', { p_event: S.ev, p_codigo: g.codigo, p_miembro: gMiem.id }); gPaso() });
+  const cant = d => { gCant = Math.max(1, Math.min(g.pases, gCant + d)); $('gCantO').textContent = gCant; if (fx.on) G.fromTo('#gCantO', { scale: 1.3 }, { scale: 1, duration: 0.4 }) };
+  on('gM', () => cant(-1)); on('gP', () => cant(1));
+  on('gOk', async () => {
+    const msg = $('gMsg').value.trim() || null;
+    if (grupo) await rpc('rsvp_responder_miembros', { p_event: S.ev, p_codigo: g.codigo, p_asisten: [...$('gB').querySelectorAll('.att input:checked')].map(i => i.value), p_mensaje: msg });
+    else await rpc('rsvp_responder', { p_event: S.ev, p_codigo: g.codigo, p_nombre: g.nombre, p_asiste: true, p_cantidad: gCant, p_mensaje: msg });
+    await cargar(true); gDone = true; gPaso(); toast('Listo. Mira el Panel del cliente');
+  });
+  on('gNo', async () => { await rpc('rsvp_responder', { p_event: S.ev, p_codigo: g.codigo, p_nombre: g.nombre, p_asiste: false, p_cantidad: 0, p_mensaje: $('gMsg').value.trim() || null }); await cargar(true); gDone = true; gPaso() });
+  on('gCambiar', () => { gDone = false; gMiem = null; gPaso() });
+}
+$('gSel').addEventListener('change', e => { gSel = e.target.value; gAbrir() });
+
+/* ---------- inicio ---------- */
+async function inicio() {
+  pintarForm();
+  if (DEMO) {
+    $('demoBar').hidden = false; S.ev = 'boda-laura-andres'; S.pin = 'demo';
+    const seg = $('seg'); requestAnimationFrame(() => fx.seg(seg, seg.querySelector('.on'), true));
+    addEventListener('resize', () => fx.seg(seg, seg.querySelector('.on'), true));
+    await cargar(true); show('vPanel'); pintar(true);
+    $('demoEv').onchange = async () => {
+      S.ev = $('demoEv').value; S.tab = 'inv'; S.reg = null; S.rev = null; S.rf = S.vf = S.f = 'todos'; S.tabsKey = ''; S.primera = true; gSel = null;
+      $('rTiles').innerHTML = ''; $('vDuelo').innerHTML = ''; $('fRes').innerHTML = '';
+      const v = seg.querySelector('.on').dataset.v;
+      await cargar(true);
+      if (v === 'panel') { show('vPanel'); pintar(true) } else { gOpciones(); show('vGuest'); await gAbrir() }
+    };
+    seg.onclick = async e => {
+      const b = e.target.closest('button[data-v]'); if (!b || b.classList.contains('on')) return;
+      seg.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); fx.seg(seg, b);
+      if (b.dataset.v === 'panel') { await cargar(true); show('vPanel'); S.primera = true; pintar(true); if (S.tab !== 'inv') abrirTab(S.tab) }
+      else { await cargar(true); gOpciones(); show('vGuest'); await gAbrir() }
+    };
+    return;
+  }
+  if (!S.ev) { show('vGate'); return }
+  // tu PIN de administrador (guardado solo en tu equipo al entrar a tu panel) también abre la lista
+  const p = store.get('iv-pin:' + S.ev) || store.get('iv-admin');
+  if (p) { S.pin = p; if (await cargar(true)) { show('vPanel'); pintar(true); iniciarAuto(); return } store.del('iv-pin:' + S.ev) }
+  show('vLogin'); $('lgPin').focus();
+}
+inicio();
+}
+</script>
+</body>
+</html>

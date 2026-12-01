@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Mis eventos · Invitavale</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/iv.css">
+</head>
+<body>
+<div id="demoBar" class="demo" hidden>
+  <span class="tag">Vista previa · tu panel de administrador (los clientes no lo ven)</span>
+  <a class="link" href="index.html">← Volver al panel del cliente</a>
+</div>
+
+<main>
+  <!-- Entrar -->
+  <section id="vLogin" class="center" hidden>
+    <div class="lcard">
+      <div class="seal" aria-hidden="true" data-fx>V</div>
+      <p class="brand" data-fx>Invitavale · solo administrador</p>
+      <h1 data-fx="words">Mis eventos</h1>
+      <p class="sub" data-fx>Entra con tu PIN de administrador.</p>
+      <form id="lgForm" data-fx>
+        <label for="lgPin">PIN de administrador</label>
+        <input id="lgPin" type="password" inputmode="numeric" autocomplete="current-password" required>
+        <button class="btn pri wide" style="margin-top:16px" data-magnetic="0.12">Entrar</button>
+        <p id="lgErr" class="err" role="alert"></p>
+      </form>
+    </div>
+  </section>
+
+  <!-- Panel -->
+  <section id="vAdmin" hidden>
+    <header class="ph">
+      <div>
+        <p class="brand" data-fx>Invitavale · solo administrador</p>
+        <h1 data-fx="words">Mis eventos</h1>
+        <p class="sub" data-fx>Crea el evento, envíale el acceso a tu cliente y entra a su lista cuando quieras.</p>
+      </div>
+      <div class="ph-r" data-fx="kids"><button id="aSalir" class="btn">Salir</button></div>
+    </header>
+
+    <section class="hero" aria-label="Resumen" data-fx>
+      <div class="tiles t4" id="aTiles">
+        <div class="tile c-todos" style="cursor:default"><span class="t"><span class="dot"></span>Eventos activos</span><b id="kEv">0</b><small>con fecha por venir</small></div>
+        <div class="tile c-vio" style="cursor:default"><span class="t"><span class="dot"></span>Invitaciones</span><b id="kInv">0</b><small>en todos los eventos</small></div>
+        <div class="tile c-si" style="cursor:default"><span class="t"><span class="dot"></span>Confirmaron</span><b id="kConf">0</b><small>invitaciones con respuesta “sí”</small></div>
+        <div class="tile c-no" style="cursor:default"><span class="t"><span class="dot"></span>Se borran pronto</span><b id="kBor">0</b><small>en los próximos 7 días</small></div>
+      </div>
+    </section>
+
+    <div class="grid">
+      <aside class="card add" data-fx>
+        <h2 id="aFTit">Nuevo evento</h2>
+        <label for="aTipo">Tipo de evento</label>
+        <select id="aTipo"><option value="boda">Boda</option><option value="xv">XV años</option><option value="revelacion">Revelación de género</option><option value="baby_shower">Baby shower</option><option value="cumpleanos">Cumpleaños</option><option value="otro">Otro</option></select>
+        <label for="aTit">Nombre del evento</label><input id="aTit" placeholder="Boda de Laura & Andrés">
+        <label for="aId">Identificador (va en el enlace)</label><input id="aId" placeholder="boda-laura-andres" pattern="[a-z0-9-]{3,60}">
+        <label for="aUrl">Enlace de la invitación</label><input id="aUrl" type="url" placeholder="https://invitavale.com/Boda-Laura-Andres/">
+        <label for="aFecha">Fecha y hora</label><input id="aFecha" type="datetime-local">
+        <label for="aLugar">Lugar</label><input id="aLugar" placeholder="Salón Las Palmas, Santo Domingo">
+        <label for="aLim">Confirmar hasta</label><input id="aLim" type="date">
+        <label for="aMesa">Mesa de regalos</label>
+        <select id="aMesa"><option value="">Sin mesa de regalos</option></select>
+        <p class="hint" id="aTipoHint">Los votos de revelación aparecen solo si el tipo es “Revelación de género”.</p>
+        <label for="aPin">PIN del cliente</label><input id="aPin" inputmode="numeric" placeholder="Ej. 4821" autocomplete="off">
+        <p class="hint" id="aPinHint">El cliente entra a su lista con este PIN.</p>
+        <p class="hint" style="margin-top:12px">El evento empieza como <b>borrador</b> y nunca se borra solo. Cuando la fecha sea la definitiva, pulsa <b>Marcar como lista</b>: desde ahí, todo se borra 30 días después de la fecha.</p>
+        <button class="btn pri wide" id="aGuardar" data-magnetic="0.1">Guardar evento</button>
+        <button class="link" id="aCancel" hidden style="margin-top:10px">Cancelar edición</button>
+      </aside>
+      <section class="card" data-fx>
+        <div class="lt"><h2>Eventos</h2><input id="aBus" type="search" placeholder="Buscar evento" aria-label="Buscar evento" style="width:auto;margin:0;max-width:240px"></div>
+        <ul class="evs" id="aList"></ul>
+      </section>
+    </div>
+  </section>
+</main>
+
+<div id="modal" class="modal" hidden><div class="box" role="dialog" aria-modal="true" id="mbox" data-lenis-prevent></div></div>
+<div id="toast" class="toast" role="status"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+<script src="https://unpkg.com/lenis@1.1.13/dist/lenis.min.js"></script>
+<script src="assets/iv-core.js"></script>
+<script>
+{
+const { TIPOS, fechaCorta, diasHasta, DEMO, $, esc, store, rpc, fmtFecha, copiar, ICON, fx, toast, modal, G } = IV;
+const A = { pin: null, L: [], mesas: [], edit: null, bus: '' };
+function show(v) { ['vLogin', 'vAdmin'].forEach(id => $(id).hidden = id !== v); window.scrollTo(0, 0); fx.intro($(v)); fx.magnetic($(v)) }
+const base = location.href.replace(/[?#].*$/, '').replace(/admin\.html$/, '');
+const acceso = ev => base + '?e=' + encodeURIComponent(ev);
+const EST = { borrador: 'Borrador', lista: 'Lista', borrado: 'Borrado' };
+
+async function cargar(animar) {
+  try { [A.L, A.mesas] = await Promise.all([rpc('rsvp_adm_eventos2', { p_admin: A.pin }), rpc('rsvp_adm_mesas', { p_admin: A.pin })]) } catch (e) { toast(e.message); return false }
+  const hoy = Date.now(), act = A.L.filter(v => v.estado !== 'borrado');
+  fx.num($('kEv'), act.filter(v => !v.fecha_evento || new Date(v.fecha_evento) >= hoy).length);
+  fx.num($('kInv'), act.reduce((a, v) => a + (+v.invitados || 0), 0));
+  fx.num($('kConf'), act.reduce((a, v) => a + (+v.confirmados || 0), 0));
+  fx.num($('kBor'), act.filter(v => v.fecha_borrado && diasHasta(v.fecha_borrado) <= 7).length);
+  pintarMesas(); lista(animar); return true;
+}
+function pintarMesas() {
+  const sel = $('aMesa'), cur = sel.value;
+  sel.innerHTML = '<option value="">Sin mesa de regalos</option>' + A.mesas.map(m => {
+    const libre = !m.usado_por || m.usado_por === A.edit;
+    return `<option value="${esc(m.sistema + ':' + m.ref)}" ${libre ? '' : 'disabled'}>${esc(m.ref)} · ${m.items} regalos${m.sistema === 'regalos' ? ' (sistema anterior)' : ''}${libre ? '' : ' · ya conectada a ' + esc(m.usado_por)}</option>`;
+  }).join('');
+  sel.value = cur;
+}
+function avisos(v) {
+  const w = [];
+  if (v.estado === 'borrado') return `<div class="warn"><b>Datos borrados el ${esc(fechaCorta(v.borrado_at))}</b>${v.resumen ? `${+v.resumen.invitaciones || 0} invitaciones · ${+v.resumen.personas_confirmadas || 0} personas confirmadas · ${+v.resumen.vistas || 0} aperturas${v.resumen.regalos_tomados ? ' · ' + v.resumen.regalos_tomados + ' regalos elegidos' : ''}${v.resumen.votos ? ' · ' + v.resumen.votos + ' votos' : ''}` : ''}</div>`;
+  if (v.fecha_invitacion && v.fecha_evento && Math.abs(new Date(v.fecha_invitacion) - new Date(v.fecha_evento)) > 36e5)
+    w.push(`<div class="warn rojo"><b>La fecha de la invitación no coincide</b>La invitación dice ${esc(fmtFecha(v.fecha_invitacion))} y aquí dice ${esc(fmtFecha(v.fecha_evento))}. Corrige la que esté mal.</div>`);
+  if (v.borrado_bloqueo) w.push(`<div class="warn rojo"><b>El borrado se detuvo</b>${esc(v.borrado_bloqueo)}</div>`);
+  if (v.estado === 'borrador' && v.fecha_evento && new Date(v.fecha_evento) < new Date()) w.push(`<div class="warn"><b>Tiene una fecha pasada</b>Si es una fecha de plantilla, cámbiala por la real antes de marcarlo como listo.</div>`);
+  if (v.estado === 'borrador' && !v.fecha_evento) w.push(`<div class="warn"><b>Falta la fecha del evento</b>Sin fecha no se puede marcar como listo ni programar el borrado.</div>`);
+  if (v.estado === 'lista' && v.fecha_borrado) { const d = diasHasta(v.fecha_borrado); if (d <= 7) w.push(`<div class="warn rojo"><b>Se borra el ${esc(fechaCorta(v.fecha_borrado))}${d <= 0 ? ' (hoy en la madrugada)' : ''}</b>Si el cliente necesita más tiempo, pospón el borrado.</div>`) }
+  return w.join('');
+}
+function lista(animar) {
+  const norm = s => (s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+  const L = A.L.filter(v => norm(v.titulo + ' ' + v.event).includes(norm(A.bus)));
+  $('aList').innerHTML = L.length ? L.map(v => {
+    const pct = v.invitados ? Math.round(v.confirmados / v.invitados * 100) : 0, bor = v.estado === 'borrado';
+    const mods = [v.regalos_ref ? 'Mesa de regalos' : '', v.tipo === 'revelacion' ? 'Votos de revelación' : ''].filter(Boolean).join(' · ');
+    const borrado = v.estado === 'lista' && v.fecha_borrado ? ` · se borra el ${esc(fechaCorta(v.fecha_borrado))}` : v.estado === 'borrador' ? ' · no se borra hasta marcarlo como lista' : '';
+    return `<li class="ev${bor ? ' borrado' : ''}">
+      <div class="top" style="justify-content:space-between"><span class="tagt">${esc(TIPOS[v.tipo] || 'Evento')}${mods ? ' · ' + esc(mods) : ''}</span><span class="estado c-${v.estado}"><span class="dot"></span>${EST[v.estado]}</span></div>
+      <h3 style="margin-top:6px">${esc(v.titulo)}</h3>
+      <div class="meta">${esc([v.fecha_evento && fmtFecha(v.fecha_evento), v.lugar].filter(Boolean).join(' · '))}${borrado}</div>
+      ${bor ? '' : `<div class="nums"><span><b>${+v.invitados || 0}</b>invitaciones</span><span><b>${+v.confirmados || 0}</b>confirmaron</span><span><b>${pct}%</b>respondió que sí</span></div>
+      <div class="meter"><i data-w="${pct}" style="width:${fx.on && animar ? 0 : pct}%"></i></div>`}
+      ${avisos(v)}
+      ${bor ? '' : `<div class="acts" style="margin-top:14px">
+        <a class="btn pri" href="${esc(acceso(v.event))}" target="_blank" rel="noopener">Abrir lista ${ICON.ext}</a>
+        <button class="btn" data-a="acc" data-ev="${esc(v.event)}">Copiar acceso</button>
+        <button class="btn" data-a="edit" data-ev="${esc(v.event)}">Editar</button>
+        ${v.estado === 'borrador' ? `<button class="btn" data-a="lista" data-ev="${esc(v.event)}">Marcar como lista</button>` : `<button class="btn" data-a="borrador" data-ev="${esc(v.event)}">Volver a borrador</button>`}
+        ${v.estado === 'lista' && v.fecha_borrado && (diasHasta(v.fecha_borrado) <= 7 || v.borrado_bloqueo) ? `<button class="btn" data-a="posponer" data-ev="${esc(v.event)}">Posponer borrado</button>` : ''}
+      </div>`}</li>`;
+  }).join('') : `<li class="empty">${A.L.length ? 'Ningún evento coincide.' : 'Aún no hay eventos. Crea el primero.'}</li>`;
+  fx.rows($('aList'), animar);
+  if (fx.on && animar) G.to('#aList .meter i', { width: (i, el) => el.dataset.w + '%', duration: 1.1, ease: 'power3.out', stagger: 0.08, delay: 0.3 });
+}
+$('aBus').addEventListener('input', e => { A.bus = e.target.value; lista(false) });
+$('aList').addEventListener('click', async e => {
+  const b = e.target.closest('button[data-a]'); if (!b) return; const v = A.L.find(x => x.event === b.dataset.ev); if (!v) return;
+  const a = b.dataset.a;
+  if (a === 'acc') copiar(acceso(v.event));
+  if (a === 'edit') editar(v);
+  if (a === 'lista') modal(`<h2>¿Marcar “${esc(v.titulo)}” como lista?</h2><p class="sub">Confirma que la fecha es la definitiva: <b>${esc(fmtFecha(v.fecha_evento) || 'sin fecha')}</b>.<br>Todo lo del evento (invitados, confirmaciones, quién la vio${v.regalos_ref ? ', mesa de regalos' : ''}${v.tipo === 'revelacion' ? ', votos' : ''}) se borrará 30 días después de esa fecha. Si la fecha cambia, el borrado se mueve solo.</p><div class="acts"><button class="btn" data-x>Cancelar</button><button class="btn pri" data-ok>Sí, está lista</button></div>`,
+    async () => { await rpc('rsvp_adm_estado', { p_admin: A.pin, p_event: v.event, p_estado: 'lista' }); toast('Evento listo. El borrado quedó programado'); await cargar(false) });
+  if (a === 'borrador') { b.disabled = true; try { await rpc('rsvp_adm_estado', { p_admin: A.pin, p_event: v.event, p_estado: 'borrador' }); toast('Evento en borrador. No se borrará solo'); await cargar(false) } catch (err) { toast(err.message); b.disabled = false } }
+  if (a === 'posponer') modal(`<h2>Posponer el borrado</h2><p class="sub">Los datos de “${esc(v.titulo)}” se mantendrán unos días más.</p><label for="pDias">¿Cuántos días más?</label><select id="pDias"><option value="7">7 días</option><option value="15">15 días</option><option value="30" selected>30 días</option><option value="60">60 días</option><option value="90">90 días</option></select><div class="acts"><button class="btn" data-x>Cancelar</button><button class="btn pri" data-ok>Posponer</button></div>`,
+    async () => { const d = await rpc('rsvp_adm_posponer', { p_admin: A.pin, p_event: v.event, p_dias: +$('pDias').value }); toast('Se borrará el ' + fechaCorta(d)); await cargar(false) });
+});
+function editar(v) {
+  A.edit = v.event; pintarMesas(); $('aFTit').textContent = 'Editar evento'; $('aCancel').hidden = false;
+  $('aTipo').value = v.tipo || 'boda'; $('aTit').value = v.titulo; $('aId').value = v.event; $('aId').disabled = true; $('aUrl').value = v.url_invitacion || ''; $('aLugar').value = v.lugar || ''; $('aLim').value = v.fecha_limite || '';
+  $('aMesa').value = v.regalos_ref ? (v.regalos_sistema || 'gift') + ':' + v.regalos_ref : '';
+  $('aFecha').value = v.fecha_evento ? new Date(new Date(v.fecha_evento) - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 16) : '';
+  $('aPin').value = ''; $('aPinHint').textContent = 'Déjalo vacío para mantener el PIN actual.';
+  window.scrollTo({ top: 0, behavior: 'smooth' }); $('aTit').focus({ preventScroll: true });
+  if (fx.on) G.fromTo('.add', { boxShadow: '0 0 0 3px rgba(140,47,95,.35)' }, { boxShadow: '0 0 0 0px rgba(140,47,95,0)', duration: 1.4, ease: 'power2.out' });
+}
+function limpiar() { A.edit = null; $('aFTit').textContent = 'Nuevo evento'; $('aCancel').hidden = true; $('aId').disabled = false; $('aPinHint').textContent = 'El cliente entra a su lista con este PIN.'; ['aTit', 'aId', 'aUrl', 'aFecha', 'aLugar', 'aLim', 'aPin', 'aMesa'].forEach(id => $(id).value = ''); $('aTipo').value = 'boda'; pintarMesas() }
+$('aCancel').onclick = limpiar;
+const slug = s => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/&/g, 'y').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60);
+$('aTit').addEventListener('input', () => { if (!A.edit) $('aId').value = slug($('aTit').value) });
+$('aGuardar').onclick = async () => {
+  const id = $('aId').value.trim(), t = $('aTit').value.trim(), u = $('aUrl').value.trim(), p = $('aPin').value.trim();
+  if (!t || !id || !u) { toast('Completa nombre, identificador y enlace'); return }
+  if (!A.edit && p.length < 4) { toast('El PIN del cliente debe tener al menos 4 caracteres'); return }
+  const prev = A.edit && A.L.find(x => x.event === A.edit);
+  const fecha = $('aFecha').value ? new Date($('aFecha').value).toISOString() : null;
+  if (prev && prev.estado === 'lista' && !fecha) { toast('Un evento listo necesita fecha. Pásalo a borrador primero.'); return }
+  const [sis, ref] = $('aMesa').value ? $('aMesa').value.split(/:(.*)/s) : ['gift', ''];
+  const b = $('aGuardar'); b.disabled = true;
+  try {
+    await rpc('rsvp_adm_guardar_evento2', { p_admin: A.pin, p_event: id, p_titulo: t, p_tipo: $('aTipo').value, p_fecha: fecha, p_lugar: $('aLugar').value.trim() || null, p_url: u, p_pin_cliente: p, p_fecha_limite: $('aLim').value || null, p_regalos_ref: ref || null, p_regalos_sistema: sis });
+    let msg = A.edit ? 'Evento guardado' : 'Evento creado como borrador. Copia el acceso y envíaselo a tu cliente';
+    if (prev && prev.estado === 'lista' && prev.fecha_evento !== fecha) msg = 'Fecha cambiada: el borrado se movió solo a 30 días de la nueva fecha';
+    toast(msg); limpiar(); await cargar(true);
+  } catch (e) { toast(e.message) }
+  b.disabled = false;
+};
+$('aSalir').onclick = () => { if (DEMO) { toast('En la vista previa no se cierra sesión'); return } store.del('iv-admin'); location.reload() };
+
+$('lgForm').addEventListener('submit', async e => {
+  e.preventDefault(); const p = $('lgPin').value.trim(); $('lgErr').textContent = ''; const b = $('lgForm').querySelector('button'); b.disabled = true;
+  A.pin = p;
+  if (await cargar(false)) { store.set('iv-admin', p); show('vAdmin'); lista(true) }
+  else { $('lgErr').textContent = 'PIN incorrecto o sin conexión.'; if (fx.on) G.fromTo('#lgPin', { x: -8 }, { x: 0, duration: 0.6 }) }
+  b.disabled = false;
+});
+
+(async () => {
+  if (DEMO) { $('demoBar').hidden = false; A.pin = 'demo'; await cargar(false); show('vAdmin'); lista(true); return }
+  const p = store.get('iv-admin');
+  if (p) { A.pin = p; if (await cargar(false)) { show('vAdmin'); lista(true); return } store.del('iv-admin') }
+  show('vLogin'); $('lgPin').focus();
+})();
+}
+</script>
+</body>
+</html>

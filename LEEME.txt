@@ -1,0 +1,38 @@
+PANEL DE INVITADOS · INVITAVALE (v3)
+====================================
+
+Archivos
+- index.html   Panel del cliente: invitados, mesa de regalos y votos de revelación (según el evento).
+- admin.html   Tu panel de administrador. Los clientes nunca reciben este enlace.
+- assets/      Estilos, conexión con Supabase y animaciones (GSAP + ScrollTrigger + Lenis).
+- supabase/01_cliente_gestiona_invitados.sql
+- supabase/02_eventos_regalos_revelacion_borrado.sql
+- supabase/agregar-a-invitavale-rsvp.js   Para que cada invitación informe su fecha.
+
+Instalación (en este orden)
+1. Supabase > SQL Editor: pega y ejecuta 01, luego 02. Solo agregan; no borran nada.
+   Los eventos que ya existen quedan en "borrador" y nunca se borran solos.
+2. Sube la carpeta a tu web, por ejemplo https://invitavale.com/invitados/
+3. Agrega el fragmento de supabase/agregar-a-invitavale-rsvp.js a tus invitaciones.
+
+Enlaces
+- Tú:            https://invitavale.com/invitados/admin.html
+- Cada cliente:  https://invitavale.com/invitados/?e=ID-DEL-EVENTO  (botón "Copiar acceso")
+- Vista previa:  agrega ?demo (datos de ejemplo, no toca Supabase)
+
+Cómo funciona el borrado
+- Evento nuevo = borrador: puede tener fecha de plantilla, nunca se borra.
+- "Marcar como lista": exige fecha futura. Desde ahí se borra 30 días después de la fecha.
+- Si cambias la fecha, el borrado se mueve solo (se calcula cada día, no se guarda).
+- No se borra si hubo actividad de invitados en los últimos 14 días: te sale un aviso.
+- 7 días antes: aviso en tu panel y en el del cliente, con "Posponer borrado" y Excel.
+- Se borra: invitados, grupos, confirmaciones, quién la vio, recordatorios, votos y la mesa
+  de regalos conectada. Queda una línea de resumen sin datos personales.
+- La tarea corre todos los días a las 3:00 a. m. (pg_cron, trabajo "invitavale-limpieza").
+- Para probar sin borrar nada:  select public.rsvp_limpiar_eventos(true);
+
+Mesa de regalos
+- Se conecta al evento en tu panel ("Mesa de regalos").
+- "Quitar de la lista" la marca como tomada por "— Retirado de la lista —": en la invitación
+  aparece no disponible y nadie la puede elegir. "Volver a poner" la libera.
+- Las mesas del sistema anterior (regalos_*) muestran el código del regalo, no su nombre.
