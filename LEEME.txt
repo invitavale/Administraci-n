@@ -36,3 +36,10 @@ Mesa de regalos
 - "Quitar de la lista" la marca como tomada por "— Retirado de la lista —": en la invitación
   aparece no disponible y nadie la puede elegir. "Volver a poner" la libera.
 - Las mesas del sistema anterior (regalos_*) muestran el código del regalo, no su nombre.
+
+Script para las invitaciones
+- assets/invitavale-rsvp.js: cada invitación lo carga para saludar por nombre, registrar quién la
+  abrió y guardar la confirmación. Dirección:
+  https://invitavale.com/Administraci-n/assets/invitavale-rsvp.js
+- En la invitación: <body data-iv-evento="ID-DEL-EVENTO" data-iv-fecha="2027-01-23T18:00:00-04:00">,
+  <span data-iv="nombre"></span> y <div id="iv-rsvp"></div>.
