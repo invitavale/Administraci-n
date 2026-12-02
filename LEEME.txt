@@ -9,8 +9,14 @@ Archivos
 - supabase/02_eventos_regalos_revelacion_borrado.sql
 - supabase/agregar-a-invitavale-rsvp.js   Para que cada invitación informe su fecha.
 
+Qué incluye cada evento
+- Al crear o editar un evento marcas: Invitados y confirmación, Mesa de regalos, Votos de revelación.
+- El cliente solo ve lo que marques. Con una sola cosa entra directo, sin pestañas.
+- Si no tiene "Invitados", el cliente no puede crear invitados.
+- supabase/03_modulos_por_evento.sql (ya aplicado en Supabase).
+
 Instalación (en este orden)
-1. Supabase > SQL Editor: pega y ejecuta 01, luego 02. Solo agregan; no borran nada.
+1. Supabase > SQL Editor: pega y ejecuta 01, luego 02, luego 03. Solo agregan; no borran nada.
    Los eventos que ya existen quedan en "borrador" y nunca se borran solos.
 2. Sube la carpeta a tu web, por ejemplo https://invitavale.com/invitados/
 3. Agrega el fragmento de supabase/agregar-a-invitavale-rsvp.js a tus invitaciones.

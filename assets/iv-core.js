@@ -181,7 +181,7 @@ if (DEMO) {
   const V = (nombre, equipo, h) => ({ id: nombre.toLowerCase(), nombre, equipo, fecha: H(h) });
   const E = {
     'boda-laura-andres': {
-      ev: { event: 'boda-laura-andres', titulo: 'Boda de Laura & Andrés', tipo: 'boda', estado: 'lista', fecha_evento: '2027-01-23T18:00:00-04:00', lugar: 'Salón Las Palmas, Santo Domingo', url_invitacion: 'https://invitavale.com/Boda-Laura-Andres/', fecha_limite: '2027-01-10', regalos_ref: 'boda-laura-andres', regalos_sistema: 'gift' },
+      ev: { event: 'boda-laura-andres', titulo: 'Boda de Laura & Andrés', tipo: 'boda', estado: 'lista', fecha_evento: '2027-01-23T18:00:00-04:00', lugar: 'Salón Las Palmas, Santo Domingo', url_invitacion: 'https://invitavale.com/Boda-Laura-Andres/', fecha_limite: '2027-01-10', regalos_ref: 'boda-laura-andres', regalos_sistema: 'gift', modulo_invitados: true, modulo_votos: false },
       inv: [
         Gs('Gabriel & Nicole', 2, '8295550142', { c: .3 }),
         Gs('Familia Peña Almonte', 5, '8095550188', { c: 20, v: 2, hv: 3, m: [M('José Peña', null, 1, 3), M('María Almonte', null, 1, 26), M('Kevin Peña'), M('Yeidy Peña'), M('Abuela Rosa')] }),
@@ -208,7 +208,7 @@ if (DEMO) {
       votos: []
     },
     'revelacion-baby-martinez': {
-      ev: { event: 'revelacion-baby-martinez', titulo: 'Revelación Baby Martínez', tipo: 'revelacion', estado: 'lista', fecha_evento: F(5), lugar: 'Casa de los abuelos, Santiago', url_invitacion: 'https://invitavale.com/Revelacion-Martinez/', fecha_limite: day(3), regalos_ref: null },
+      ev: { event: 'revelacion-baby-martinez', titulo: 'Revelación Baby Martínez', tipo: 'revelacion', estado: 'lista', fecha_evento: F(5), lugar: 'Casa de los abuelos, Santiago', url_invitacion: 'https://invitavale.com/Revelacion-Martinez/', fecha_limite: day(3), regalos_ref: null, modulo_invitados: true, modulo_votos: true },
       inv: [
         Gs('Abuelos Martínez', 2, '8095550201', { c: 50, v: 3, hv: 2, a: true, n: 2, hr: 2 }),
         Gs('Tía Rosa y familia', 4, '8295550202', { c: 48, v: 1, hv: 30 }),
@@ -219,15 +219,20 @@ if (DEMO) {
       votos: [V('Abuela Carmen', 'nina', 2), V('Abuelo Pedro', 'nino', 3), V('Tía Rosa', 'nino', 30), V('Padrino Luis', 'nina', 6), V('Madrina Ana', 'nina', 6), V('Primo Kelvin', 'sorpresa', 12), V('Yesenia', 'nina', 20), V('Don Rafael', 'nino', 44), V('Laura', 'nina', 50), V('Marcos', 'sorpresa', 52), V('Vecina Doña Dulce', 'nino', 70)]
     }
   };
+  E['xv-sofia'] = {
+    ev: { event: 'xv-sofia', titulo: 'XV años de Sofía', tipo: 'xv', estado: 'lista', fecha_evento: '2027-03-20T19:00:00-04:00', lugar: 'Salón Imperial, Santo Domingo', url_invitacion: 'https://invitavale.com/XV-Sofia/', regalos_ref: 'xv-sofia', regalos_sistema: 'gift', modulo_invitados: false, modulo_votos: false },
+    inv: [], votos: [],
+    regalos: [R('Belleza', 'Set de maquillaje', 'Tía Carmen', 30), R('Belleza', 'Plancha para el pelo'), R('Belleza', 'Perfume', 'Abuela Rosa', 70), R('Tecnología', 'Audífonos inalámbricos', 'Padrino Luis', 12), R('Tecnología', 'Bocina portátil'), R('Tecnología', 'Reloj inteligente'), R('Accesorios', 'Cartera'), R('Accesorios', 'Juego de pulseras', 'Prima Yeimi', 5), R('Accesorios', 'Mochila de viaje')]
+  };
   const otros = [
     { event: 'xv-camila', titulo: 'XV años de Camila', tipo: 'xv', estado: 'lista', fecha_evento: '2027-02-13T19:00:00-04:00', fecha_invitacion: '2027-02-20T19:00:00-04:00', lugar: 'Hotel El Embajador', url_invitacion: 'https://invitavale.com/XV-Camila/', fecha_limite: '2027-02-01', regalos_ref: 'xv-camila', regalos_sistema: 'gift', invitados: 48, confirmados: 21 },
     { event: 'boda-maria-jose', titulo: 'Boda de María & José', tipo: 'boda', estado: 'borrador', fecha_evento: '2026-01-15T17:30:00-04:00', lugar: 'Jardín Botánico, Santo Domingo', url_invitacion: 'https://invitavale.com/Boda-Maria-Jose/', regalos_ref: null, invitados: 0, confirmados: 0 },
     { event: 'boda-kevin-sara', titulo: 'Boda de Kevin & Sara', tipo: 'boda', estado: 'lista', fecha_evento: H(26 * 24), lugar: 'Hotel Hodelpa, Santiago', url_invitacion: 'https://invitavale.com/Boda-Kevin-Sara/', regalos_ref: 'boda-kevin-sara', regalos_sistema: 'gift', invitados: 62, confirmados: 55 },
     { event: 'xv-dayana', titulo: 'XV años de Dayana', tipo: 'xv', estado: 'borrado', fecha_evento: H(70 * 24), borrado_at: H(36 * 24), lugar: 'Salón Imperial', url_invitacion: 'https://invitavale.com/XV-Dayana/', resumen: { invitaciones: 54, personas_confirmadas: 131, vistas: 210, regalos_tomados: 18, votos: 0 }, invitados: 0, confirmados: 0 }
   ];
-  const mesas = [{ ref: 'boda-laura-andres', sistema: 'gift', items: 14, usado_por: 'boda-laura-andres' }, { ref: 'xv-camila', sistema: 'gift', items: 25, usado_por: 'xv-camila' }, { ref: 'boda-kevin-sara', sistema: 'gift', items: 30, usado_por: 'boda-kevin-sara' }, { ref: 'boda-lista', sistema: 'gift', items: 20, usado_por: null }, { ref: 'baby-shower-2', sistema: 'regalos', items: 54, usado_por: null }];
+  const mesas = [{ ref: 'boda-laura-andres', sistema: 'gift', items: 14, usado_por: 'boda-laura-andres' }, { ref: 'xv-camila', sistema: 'gift', items: 25, usado_por: 'xv-camila' }, { ref: 'xv-sofia', sistema: 'gift', items: 9, usado_por: 'xv-sofia' }, { ref: 'boda-kevin-sara', sistema: 'gift', items: 30, usado_por: 'boda-kevin-sara' }, { ref: 'boda-lista', sistema: 'gift', items: 20, usado_por: null }, { ref: 'baby-shower-2', sistema: 'regalos', items: 54, usado_por: null }];
   const borrado = e => { if (e.estado !== 'lista' || !e.fecha_evento) return null; const d = new Date(e.fecha_evento); d.setDate(d.getDate() + 30); let s = d.toISOString().slice(0, 10); if (e.borrado_pospuesto_hasta && e.borrado_pospuesto_hasta > s) s = e.borrado_pospuesto_hasta; return s };
-  const evOut = e => ({ ...e, fecha_borrado: borrado(e), modulos: { regalos: !!e.regalos_ref, revelacion: e.tipo === 'revelacion' } });
+  const evOut = e => ({ ...e, fecha_borrado: borrado(e), modulos: { invitados: e.modulo_invitados !== false, regalos: !!e.regalos_ref, revelacion: e.modulo_votos ?? e.tipo === 'revelacion' } });
   const X = ev => { const x = E[ev]; if (!x) throw new Error('En la vista previa este evento no tiene lista de ejemplo'); return x };
   const find = c => { for (const k in E) { const g = E[k].inv.find(g => g.codigo === c); if (g) return g } };
   const clone = o => JSON.parse(JSON.stringify(o));
@@ -246,8 +251,8 @@ if (DEMO) {
       case 'rsvp_cli_voto_eliminar': { const x = X(a.p_event); x.votos = x.votos.filter(v => v.id !== a.p_id); return wait(null) }
       case 'rsvp_adm_eventos2': return wait(allEvents());
       case 'rsvp_adm_mesas': return wait(mesas);
-      case 'rsvp_adm_guardar_evento2': {
-        const v = { event: a.p_event, titulo: a.p_titulo, tipo: a.p_tipo, fecha_evento: a.p_fecha, lugar: a.p_lugar, url_invitacion: a.p_url, fecha_limite: a.p_fecha_limite, regalos_ref: a.p_regalos_ref || null, regalos_sistema: a.p_regalos_sistema || 'gift' };
+      case 'rsvp_adm_guardar_evento3': {
+        const v = { modulo_invitados: a.p_mod_invitados, modulo_votos: a.p_mod_votos, event: a.p_event, titulo: a.p_titulo, tipo: a.p_tipo, fecha_evento: a.p_fecha, lugar: a.p_lugar, url_invitacion: a.p_url, fecha_limite: a.p_fecha_limite, regalos_ref: a.p_regalos_ref || null, regalos_sistema: a.p_regalos_sistema || 'gift' };
         if (E[a.p_event]) Object.assign(E[a.p_event].ev, v); else { const o = otros.find(x => x.event === a.p_event); o ? Object.assign(o, v) : otros.unshift({ ...v, estado: 'borrador', invitados: 0, confirmados: 0 }) }
         return wait(null);
       }

@@ -235,3 +235,11 @@ html:not(.has-motion) .tabs .ink{display:none}
 .ib .sbtn:hover{background:var(--sf)}
 @media(max-width:600px){.ib .sbtn{margin-left:8px}}
 .lt h2{flex:none}
+
+/* qué incluye (administrador) */
+.incluye{border:1px solid var(--line);border-radius:14px;padding:6px 14px 12px;margin:16px 0 0}
+.incluye legend{font-weight:600;font-size:14px;padding:0 6px}
+.incluye label{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;align-items:start;font-weight:600;margin:10px 0 0;cursor:pointer}
+.incluye input[type=checkbox]{width:20px;height:20px;min-height:0;margin:2px 0 0;accent-color:var(--pri)}
+.incluye small{grid-column:2;font-weight:400;color:var(--mut);font-size:13px}
+.incluye select{margin:8px 0 0 30px;width:calc(100% - 30px)}

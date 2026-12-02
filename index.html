@@ -21,6 +21,7 @@
     <select id="demoEv" style="width:auto;margin:0;min-height:38px;padding:6px 10px;font-size:14px;color:var(--ink)">
       <option value="boda-laura-andres">Boda (invitados + regalos)</option>
       <option value="revelacion-baby-martinez">Revelación (invitados + votos)</option>
+      <option value="xv-sofia">XV (solo mesa de regalos)</option>
     </select></label>
   <a class="link" href="admin.html">Tu panel de administrador →</a>
 </div>
@@ -66,7 +67,7 @@
   <section id="vPanel" hidden>
     <header class="ph">
       <div>
-        <p class="brand" data-fx>Lista de invitados</p>
+        <p class="brand" data-fx id="pBrand">Lista de invitados</p>
         <h1 id="pTit" data-fx="words"></h1>
         <p id="pSub" class="sub" data-fx></p>
         <div id="pChips" class="chips" data-fx="kids"></div>
@@ -318,7 +319,9 @@ function pintarAviso(e) {
   let h = '';
   if (e.estado === 'lista' && e.fecha_borrado) {
     const d = diasHasta(e.fecha_borrado), paso = e.fecha_evento && new Date(e.fecha_evento) < new Date();
-    if (d <= 7) h = `<div class="aviso rojo" role="status">${IC_WARN}<div><b>Los datos de este evento se borrarán el ${esc(fechaCorta(e.fecha_borrado))}${d <= 1 ? (d <= 0 ? ' (hoy)' : ' (mañana)') : ''}</b><p>La lista de invitados, las confirmaciones${e.modulos && e.modulos.regalos ? ', la mesa de regalos' : ''}${e.modulos && e.modulos.revelacion ? ', los votos' : ''} y quién vio la invitación se eliminan 30 días después del evento. Descarga el Excel si quieres guardar una copia.</p><div class="acts"><button class="btn sbtn" data-xls>Descargar Excel</button></div></div></div>`;
+    const m = e.modulos || {}, partes = [m.invitados !== false ? 'la lista de invitados, las confirmaciones y quién vio la invitación' : '', m.regalos ? 'la mesa de regalos' : '', m.revelacion ? 'los votos' : ''].filter(Boolean);
+    const que = partes.length > 1 ? partes.slice(0, -1).join(', ') + ' y ' + partes[partes.length - 1] : partes[0] || 'los datos';
+    if (d <= 7) h = `<div class="aviso rojo" role="status">${IC_WARN}<div><b>Los datos de este evento se borrarán el ${esc(fechaCorta(e.fecha_borrado))}${d <= 1 ? (d <= 0 ? ' (hoy)' : ' (mañana)') : ''}</b><p>${esc(que.charAt(0).toUpperCase() + que.slice(1))} se eliminan 30 días después del evento.${m.invitados !== false ? ' Descarga el Excel si quieres guardar una copia.' : ''}</p>${m.invitados !== false ? '<div class="acts"><button class="btn sbtn" data-xls>Descargar Excel</button></div>' : ''}</div></div>`;
     else if (paso) h = `<div class="aviso azul" role="status">${IC_INFO}<div><b>El evento ya pasó</b><p>Puedes seguir viendo todo hasta el ${esc(fechaCorta(e.fecha_borrado))}. Ese día se borran los datos.</p></div></div>`;
   }
   if ($('aviso').dataset.h !== h) { $('aviso').innerHTML = h; $('aviso').dataset.h = h; fx.pop($('aviso').firstElementChild) }
@@ -342,20 +345,23 @@ const TIC = {
 };
 function pintarTabs() {
   const e = S.data.evento, m = e.modulos || {};
-  const t = [['inv', 'Invitados', S.data.invitados.length]];
+  const t = [];
+  if (m.invitados !== false) t.push(['inv', 'Invitados', S.data.invitados.length]);
   if (m.regalos) t.push(['reg', 'Mesa de regalos', S.reg ? S.reg.items.length : '']);
   if (m.revelacion) t.push(['rev', 'Votos de revelación', S.rev ? S.rev.votos.length : '']);
   const key = e.event + ':' + t.map(x => x[0]).join(',');
   if (S.tabsKey !== key) {
     S.tabsKey = key;
-    if (!t.find(x => x[0] === S.tab)) S.tab = 'inv';
-    $('tabs').hidden = t.length === 1;
+    if (!t.find(x => x[0] === S.tab)) S.tab = t.length ? t[0][0] : 'inv';
+    $('tabs').hidden = t.length <= 1;
+    $('pBrand').textContent = t.length === 1 ? { inv: 'Lista de invitados', reg: 'Mesa de regalos', rev: 'Votos de revelación' }[t[0][0]] : 'Panel del evento';
+    if (!t.length) { $('aviso').innerHTML = `<div class="aviso azul">${IC_INFO}<div><b>Este evento todavía no tiene secciones activas</b><p>Pídele a Invitavale que active la lista de invitados, la mesa de regalos o los votos.</p></div></div>`; $('aviso').dataset.h = '' }
     $('tabs').innerHTML = t.map(([k, l]) => `<button data-t="${k}" class="${S.tab === k ? 'on' : ''}" aria-pressed="${S.tab === k}">${TIC[k]}${l}<span class="cnt"></span></button>`).join('') + '<span class="ink" aria-hidden="true"></span>';
-    ['inv', 'reg', 'rev'].forEach(k => $('t' + k[0].toUpperCase() + k.slice(1)).hidden = k !== S.tab);
+    ['inv', 'reg', 'rev'].forEach(k => $('t' + k[0].toUpperCase() + k.slice(1)).hidden = !t.length || k !== S.tab);
     requestAnimationFrame(() => tinta(true));
     // carga los datos de cada módulo para mostrar los números en las pestañas
-    if (m.regalos && !S.reg) cargarReg(false);
-    if (m.revelacion && !S.rev) cargarRev(false);
+    if (m.regalos) { if (!S.reg) cargarReg(true); else if (S.tab === 'reg') pintarReg(true) }
+    if (m.revelacion) { if (!S.rev) cargarRev(true); else if (S.tab === 'rev') pintarRev(true) }
   }
   t.forEach(([k, , c]) => { const b = $('tabs').querySelector(`[data-t="${k}"] .cnt`); if (b) b.textContent = c === '' ? '' : c });
 }
@@ -596,7 +602,9 @@ async function inicio() {
     await cargar(true); show('vPanel'); pintar(true);
     $('demoEv').onchange = async () => {
       S.ev = $('demoEv').value; S.tab = 'inv'; S.reg = null; S.rev = null; S.rf = S.vf = S.f = 'todos'; S.tabsKey = ''; S.primera = true; gSel = null;
-      $('rTiles').innerHTML = ''; $('vDuelo').innerHTML = ''; $('fRes').innerHTML = '';
+      $('rTiles').innerHTML = ''; $('vDuelo').innerHTML = ''; $('fRes').innerHTML = ''; $('aviso').innerHTML = ''; $('aviso').dataset.h = '';
+      $('seg').querySelector('[data-v="guest"]').hidden = S.ev === 'xv-sofia';
+      if (S.ev === 'xv-sofia' && seg.querySelector('.on').dataset.v === 'guest') { seg.querySelectorAll('button').forEach(x => x.classList.toggle('on', x.dataset.v === 'panel')); fx.seg(seg, seg.querySelector('.on')) }
       const v = seg.querySelector('.on').dataset.v;
       await cargar(true);
       if (v === 'panel') { show('vPanel'); pintar(true) } else { gOpciones(); show('vGuest'); await gAbrir() }
