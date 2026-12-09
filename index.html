@@ -193,7 +193,7 @@ const est = g => g.asiste === true ? 'si' : g.asiste === false ? 'no' : (g.vista
 const mest = m => m.asiste === true ? 'si' : m.asiste === false ? 'no' : (m.vistas > 0 ? 'vio' : 'nada');
 const ini = n => (n.replace(/^(familia|fam\.|dra?\.|ing\.|lic\.|sr\.|sra\.|los|las|tía|tío|pastor)\s+/i, '').split(/\s+|&/).filter(Boolean).slice(0, 2).map(w => w[0]).join('') || '?').toUpperCase();
 const linkDe = g => { const b = S.data.evento.url_invitacion || ''; return b + (b.includes('?') ? '&' : '?') + 'i=' + g.codigo };
-const waDe = g => { const e = S.data.evento; const msg = `Hola ${g.nombre}, con mucho cariño te invitamos a ${e.titulo}. Aquí está tu invitación personal, donde también puedes confirmar tu asistencia:\n${linkDe(g)}`; return `https://wa.me/${telWa(g.telefono)}?text=${encodeURIComponent(msg)}` };
+const waDe = g => { const e = S.data.evento; const msg = e.tipo === 'boda' ? `Hola ${g.nombre}, con mucho cariño te invitamos a nuestra boda. Será un honor compartir contigo este día tan especial. Aquí está tu invitación:\n${linkDe(g)}` : `Hola ${g.nombre}, con mucho cariño te invitamos a ${e.titulo}. Aquí está tu invitación:\n${linkDe(g)}`; return `https://wa.me/${telWa(g.telefono)}?text=${encodeURIComponent(msg)}` };
 const VISTAS = ['vGate', 'vLogin', 'vPanel', 'vGuest', 'vEnd'];
 function show(v) { VISTAS.forEach(id => $(id).hidden = id !== v); window.scrollTo(0, 0); fx.intro($(v)); fx.magnetic($(v)) }
 
