@@ -44,6 +44,24 @@
   function limitePaso(s) { if (!s) return false; var d = new Date(s + 'T23:59:59-04:00'); return Date.now() > d.getTime() }
 
   var estado = { invitado: null, miembro: null, modo: CODIGO ? 'personal' : 'general' };
+
+  /* Lugares de la invitación: los nombres que puso el anfitrión, los que escribió el invitado
+     y espacios vacíos hasta completar los lugares. Nunca más que los lugares. */
+  function personas(g) {
+    if (!g) return [];
+    var ms = g.miembros || [], out = [];
+    if (!ms.length) out.push({ id: null, nombre: g.nombre, fijo: true, titular: true, asiste: g.respuesta ? !!g.respuesta.asiste : null });
+    ms.forEach(function (m) { out.push({ id: m.id, nombre: m.nombre, fijo: !m.agregado, agregado: !!m.agregado, asiste: m.asiste }) });
+    while (out.length < g.pases) out.push({ id: null, nombre: '', fijo: false, vacio: true, asiste: null });
+    return out.slice(0, Math.max(g.pases, out.filter(function (p) { return !p.vacio }).length));
+  }
+  function listaNombres(g) {
+    var ps = personas(g), con = ps.filter(function (p) { return !p.vacio }).map(function (p) { return p.nombre });
+    var vac = ps.length - con.length;
+    if (vac) con.push(vac === 1 ? '1 acompañante' : vac + ' acompañantes');
+    return con.length > 1 ? con.slice(0, -1).join(', ') + ' y ' + con[con.length - 1] : (con[0] || '');
+  }
+  function modoNombres() { return !caja || (caja.getAttribute('data-modo') || '') !== 'cantidad' }
   var listo;
 
   /* ---------- 1. La invitación informa su fecha (una vez por visita) ---------- */
@@ -58,6 +76,7 @@
     var g = estado.invitado;
     document.querySelectorAll('[data-iv="nombre"]').forEach(function (el) { if (g) el.textContent = (estado.miembro ? estado.miembro.nombre : g.nombre) });
     document.querySelectorAll('[data-iv="pases"]').forEach(function (el) { if (g) el.textContent = lug(g.pases) });
+    document.querySelectorAll('[data-iv="lista"]').forEach(function (el) { if (g) el.textContent = listaNombres(g) });
     document.querySelectorAll('[data-iv-solo="personal"]').forEach(function (el) { el.hidden = !g });
     document.querySelectorAll('[data-iv-solo="general"]').forEach(function (el) { el.hidden = !!g });
   }
@@ -88,7 +107,13 @@
       '#iv-rsvp .iv-btn:disabled{opacity:.6;cursor:default}' +
       '#iv-rsvp .iv-ok{width:64px;height:64px;border-radius:50%;margin:0 auto 10px;display:grid;place-items:center;background:var(--iv-acento);color:#fff}' +
       '#iv-rsvp .iv-err{color:#b3261e;font-size:.9em;min-height:1.2em;margin:.6em 0 0}' +
-      '#iv-rsvp .iv-nota{color:var(--iv-suave);font-size:.9em;margin-top:.8em}';
+      '#iv-rsvp .iv-nota{color:var(--iv-suave);font-size:.9em;margin-top:.8em}' +
+      '#iv-rsvp .iv-per{display:grid;gap:8px;text-align:left}' +
+      '#iv-rsvp .iv-per label{display:flex;align-items:center;gap:10px;padding:8px 14px;min-height:50px;border-radius:var(--iv-radio);background:var(--iv-fondo);border:1px solid var(--iv-borde);cursor:pointer}' +
+      '#iv-rsvp .iv-per label.iv-no{opacity:.55}' +
+      '#iv-rsvp .iv-per .iv-n{flex:1;font-weight:600}' +
+      '#iv-rsvp .iv-per input[type=text]{flex:1;margin:0;padding:8px 10px;border-style:dashed}' +
+      '#iv-rsvp .iv-per small{color:var(--iv-suave);font-weight:400}';
     var s = document.createElement('style'); s.id = 'iv-rsvp-css'; s.textContent = css; document.head.appendChild(s);
   }
 
@@ -104,23 +129,39 @@
 
     if (g && g.respuesta) {
       var r = g.respuesta, grupo = g.miembros && g.miembros.length;
+      var noVan = grupo ? g.miembros.filter(function (m) { return m.asiste === false }).map(function (m) { return esc(m.nombre) }) : [];
       var quienes = grupo ? g.miembros.filter(function (m) { return m.asiste }).map(function (m) { return esc(m.nombre) }).join(', ') : '';
       h = '<div class="iv-ok" aria-hidden="true"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></div>' +
         '<p class="iv-hola">' + (r.asiste ? esc(txt('gracias', '¡Gracias por confirmar!')) : esc(txt('gracias-no', 'Gracias por avisarnos'))) + '</p>' +
-        '<p class="iv-sub">' + (r.asiste ? (grupo && quienes ? quienes + ' asistirán.' : 'Te esperamos' + (r.cantidad > 1 ? ' con ' + lug(r.cantidad) : '') + '.') : esc(txt('extrano', 'Te vamos a extrañar.'))) + '</p>' +
+        '<p class="iv-sub">' + (r.asiste ? (grupo && quienes ? quienes + (r.cantidad === 1 ? ' asistirá.' : ' asistirán.') : 'Te esperamos' + (r.cantidad > 1 ? ' con ' + lug(r.cantidad) : '') + '.') : esc(txt('extrano', 'Te vamos a extrañar.'))) + '</p>' +
         (cerrado ? '' : '<button type="button" class="iv-btn iv-alt" data-x="cambiar">Cambiar mi respuesta</button>');
     } else if (g && cerrado) {
       h = '<p class="iv-hola">Hola, ' + esc(g.nombre) + '</p><p class="iv-sub">La fecha para confirmar ya pasó. Si necesitas cambiar algo, escríbeles directamente a los anfitriones.</p>';
-    } else if (g && g.miembros && g.miembros.length && !estado.miembro) {
-      h = '<p class="iv-hola">' + esc(txt('titulo', 'Hola')) + '</p><p class="iv-sub">Esta invitación es para ' + g.miembros.length + ' personas.' + fl + '</p>' +
+    } else if (g && g.miembros && g.miembros.filter(function (m) { return !m.agregado }).length > 1 && !estado.miembro) {
+      h = '<p class="iv-hola">' + esc(txt('titulo', 'Hola')) + '</p><p class="iv-sub">Esta invitación es para ' + g.pases + ' personas.' + fl + '</p>' +
         '<p class="iv-h">¿Quién eres?</p><div class="iv-chips">' +
-        g.miembros.map(function (m) { return '<button type="button" class="iv-chip" data-m="' + esc(m.id) + '">' + esc(m.nombre) + '</button>' }).join('') + '</div>';
-    } else if (g && g.miembros && g.miembros.length) {
+        g.miembros.filter(function (m) { return !m.agregado }).map(function (m) { return '<button type="button" class="iv-chip" data-m="' + esc(m.id) + '">' + esc(m.nombre) + '</button>' }).join('') + '</div>';
+    } else if (g && g.miembros && g.miembros.length && !modoNombres()) {
       h = '<p class="iv-hola">Hola, ' + esc(estado.miembro.nombre) + '</p><p class="iv-sub">Marca quiénes asistirán.' + fl + '</p>' +
         '<div class="iv-lista">' + g.miembros.map(function (m) { return '<label><input type="checkbox" value="' + esc(m.id) + '"' + (m.asiste === false ? '' : ' checked') + '>' + esc(m.nombre) + '</label>' }).join('') + '</div>' +
         '<textarea data-f="msg" maxlength="500" placeholder="' + esc(txt('placeholder', 'Déjales un mensaje (opcional)')) + '"></textarea>' +
         '<button type="button" class="iv-btn" data-x="grupo">Confirmar asistencia</button>' +
         '<button type="button" class="iv-btn iv-alt" data-x="grupo-no">Ninguno podrá asistir</button>';
+    } else if (g && modoNombres() && (g.pases > 1 || (g.miembros && g.miembros.length))) {
+      var ps = personas(g), quien = estado.miembro ? estado.miembro.nombre : (g.miembros && g.miembros.length && !g.miembros[0].agregado ? g.miembros[0].nombre : g.nombre);
+      var hayVac = ps.some(function (p) { return !p.fijo });
+      h = '<p class="iv-hola">Hola, ' + esc(quien) + '</p><p class="iv-sub">Esta invitación es para ' + (ps.length === 1 ? '1 persona' : ps.length + ' personas') + '. Marca quiénes asistirán' + (hayVac ? ' y escribe el nombre de tu acompañante' : '') + '.' + fl + '</p>' +
+        '<div class="iv-per">' + ps.map(function (p, i) {
+          var on = p.asiste === false ? false : (p.vacio ? false : true);
+          return '<label' + (on ? '' : ' class="iv-no"') + '><input type="checkbox" data-p="' + i + '"' + (on ? ' checked' : '') + '>' +
+            (p.fijo ? '<span class="iv-n">' + esc(p.nombre) + '</span>'
+                    : '<input type="text" data-pn="' + i + '" maxlength="120" autocomplete="off" placeholder="Nombre de tu acompañante" value="' + esc(p.nombre) + '">') +
+            '</label>';
+        }).join('') + '</div>' +
+        '<textarea data-f="msg" maxlength="500" placeholder="' + esc(txt('placeholder', 'Déjales un mensaje (opcional)')) + '"></textarea>' +
+        '<button type="button" class="iv-btn" data-x="personas">Confirmar asistencia</button>' +
+        '<button type="button" class="iv-btn iv-alt" data-x="personas-no">' + (ps.length > 1 ? 'Ninguno podrá asistir' : 'No podré asistir') + '</button>';
+      estado.ps = ps;
     } else if (g) {
       cant = Math.min(cant || g.pases, g.pases);
       h = '<p class="iv-hola">Hola, ' + esc(g.nombre) + '</p><p class="iv-sub">Hemos reservado ' + lug(g.pases) + (g.pases > 1 ? ' para ustedes.' : ' para ti.') + fl + '</p>' +
@@ -145,7 +186,9 @@
 
   function enviar(btn, fn, args) {
     error(''); btn.disabled = true;
-    return rpc(fn, args).then(function (res) {
+    var envio = args;
+    if (fn === 'rsvp_responder_personas') { envio = {}; Object.keys(args).forEach(function (k) { if (k !== 'p_asiste') envio[k] = args[k] }) }
+    return rpc(fn, envio).then(function (res) {
       return (estado.modo === 'personal' ? rpc('rsvp_get_invitado', { p_event: EVENTO, p_codigo: CODIGO }) : Promise.resolve(null)).then(function (g) {
         if (g) { estado.invitado = g; rellenar() }
         if (estado.modo !== 'personal') { caja.innerHTML = '<div class="iv-ok" aria-hidden="true"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></div><p class="iv-hola">' + esc(args.p_asiste ? txt('gracias', '¡Gracias por confirmar!') : txt('gracias-no', 'Gracias por avisarnos')) + '</p>'; }
@@ -168,6 +211,21 @@
       cant = Math.max(1, Math.min(max, cant + (x === 'mas' ? 1 : -1))); campo('cant').textContent = cant; return;
     }
     if (x === 'cambiar') { g.respuesta = null; estado.miembro = null; pintar(); return }
+    if (x === 'personas' || x === 'personas-no') {
+      var ps = estado.ps || [], lista = [], falta = false, vistos = {}, rep = '';
+      ps.forEach(function (p, i) {
+        var chk = caja.querySelector('[data-p="' + i + '"]'), inp = caja.querySelector('[data-pn="' + i + '"]');
+        var nom = p.fijo ? p.nombre : (inp ? inp.value.trim() : ''), va = x === 'personas' && !!(chk && chk.checked);
+        if (!p.fijo && !nom) { if (va) falta = true; return }
+        var k = nom.toLowerCase(); if (vistos[k]) rep = nom; vistos[k] = 1;
+        var o = { nombre: nom, asiste: va }; if (p.id) o.id = p.id; if (p.titular) o.titular = true;
+        lista.push(o);
+      });
+      if (falta) { error('Escribe el nombre de cada persona que asistirá.'); var v = caja.querySelector('.iv-per input[type=checkbox]:checked ~ input[type=text]'); if (v) v.focus(); return }
+      if (rep) { error('El nombre “' + rep + '” está repetido.'); return }
+      if (x === 'personas' && !lista.some(function (p) { return p.asiste })) { error('Marca al menos una persona, o pulsa “' + (ps.length > 1 ? 'Ninguno podrá asistir' : 'No podré asistir') + '”.'); return }
+      return enviar(b, 'rsvp_responder_personas', { p_event: EVENTO, p_codigo: CODIGO, p_personas: lista, p_mensaje: m, p_asiste: x === 'personas' });
+    }
     if (x === 'si') return enviar(b, 'rsvp_responder', { p_event: EVENTO, p_codigo: CODIGO, p_nombre: g.nombre, p_asiste: true, p_cantidad: g.pases > 1 ? cant : 1, p_telefono: null, p_mensaje: m });
     if (x === 'no') return enviar(b, 'rsvp_responder', { p_event: EVENTO, p_codigo: CODIGO, p_nombre: g.nombre, p_asiste: false, p_cantidad: 0, p_telefono: null, p_mensaje: m });
     if (x === 'grupo' || x === 'grupo-no') {
@@ -189,7 +247,14 @@
     if (!EVENTO) { console.warn('[Invitavale] Falta data-iv-evento en <body>.'); return Promise.resolve(null) }
     reportarFecha();
     caja = document.getElementById('iv-rsvp');
-    if (caja) { estilos(); caja.addEventListener('click', clic) }
+    if (caja) {
+      estilos(); caja.addEventListener('click', clic);
+      caja.addEventListener('change', function (e) { var c = e.target; if (c.matches && c.matches('[data-p]')) c.parentNode.classList.toggle('iv-no', !c.checked) });
+      caja.addEventListener('input', function (e) {
+        var t = e.target; if (!t.matches || !t.matches('[data-pn]')) return;
+        var c = t.parentNode.querySelector('[data-p]'); if (c && t.value.trim() && !c.checked) { c.checked = true; t.parentNode.classList.remove('iv-no') }
+      });
+    }
     var p = CODIGO ? rpc('rsvp_get_invitado', { p_event: EVENTO, p_codigo: CODIGO }).catch(function () { return null }) : Promise.resolve(null);
     return p.then(function (g) {
       estado.invitado = g || null;
@@ -208,6 +273,9 @@
     get codigo() { return CODIGO },
     get invitado() { return estado.invitado },
     get miembro() { return estado.miembro },
+    /* [{nombre, fijo, agregado, vacio, asiste}] · nombres de la invitación y lugares vacíos */
+    personas: function () { return personas(estado.invitado) },
+    lista: function () { return listaNombres(estado.invitado) },
     listo: null,
     rpc: rpc,
     /* Mesa de regalos (sistema gift). ref = identificador de la mesa en Supabase. */

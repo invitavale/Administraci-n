@@ -242,8 +242,8 @@ if (DEMO) {
     const now = new Date().toISOString();
     switch (fn) {
       case 'rsvp_cli_panel': { const x = X(a.p_event); return wait({ evento: evOut(x.ev), invitados: x.inv, respuestas_sin_link: [] }) }
-      case 'rsvp_cli_agregar': { const x = X(a.p_event); const m = (a.p_miembros || []).map(v => M(v)); const g = Gs(a.p_nombre, m.length || a.p_pases, (a.p_telefono || '').replace(/\D/g, ''), { c: 0, m }); x.inv.unshift(g); return wait({ id: g.id, codigo: g.codigo }) }
-      case 'rsvp_cli_editar': { const g = X(a.p_event).inv.find(v => v.id === a.p_id); g.nombre = a.p_nombre; g.telefono = (a.p_telefono || '').replace(/\D/g, ''); g.miembros = a.p_miembros.map(v => g.miembros.find(m => m.nombre === v) || M(v)); g.pases = a.p_miembros.length || a.p_pases; return wait(null) }
+      case 'rsvp_cli_agregar': { const x = X(a.p_event); const m = (a.p_miembros || []).map(v => M(v)); const g = Gs(a.p_nombre, Math.max(m.length, a.p_pases || 1), (a.p_telefono || '').replace(/\D/g, ''), { c: 0, m }); x.inv.unshift(g); return wait({ id: g.id, codigo: g.codigo }) }
+      case 'rsvp_cli_editar': { const g = X(a.p_event).inv.find(v => v.id === a.p_id); g.nombre = a.p_nombre; g.telefono = (a.p_telefono || '').replace(/\D/g, ''); g.miembros = a.p_miembros.map(v => g.miembros.find(m => m.nombre === v) || M(v)); g.pases = Math.max(a.p_miembros.length, a.p_pases || 1); return wait(null) }
       case 'rsvp_cli_eliminar': { const x = X(a.p_event); x.inv = x.inv.filter(v => v.id !== a.p_id); return wait(null) }
       case 'rsvp_cli_regalos': { const x = X(a.p_event); return wait({ activa: !!x.ev.regalos_ref, items: x.regalos.map(r => ({ id: r.id, nombre: r.nombre, categoria: r.categoria, retirado: r.quien === RET, tomado_por: r.quien === RET ? null : r.quien, tomado_at: r.at })) }) }
       case 'rsvp_cli_regalo': { const r = X(a.p_event).regalos.find(v => v.id === a.p_item); if (a.p_accion === 'retirar') { if (r.quien && r.quien !== RET) throw new Error('Ese regalo ya lo tomó alguien. Libéralo primero si quieres retirarlo.'); r.quien = RET; r.at = now } else { r.quien = null; r.at = null } return wait(null) }

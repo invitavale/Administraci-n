@@ -101,7 +101,7 @@
         <input id="fTel" inputmode="tel" placeholder="809 555 1234" autocomplete="off">
         <details id="fGrupo">
           <summary>Agregar el nombre de cada persona</summary>
-          <p class="hint">Al abrir, la invitación preguntará “¿Quién eres?”. Así sabrás quién de la familia la vio y quién va.</p>
+          <p class="hint">Cada persona confirmará por separado y sabrás quién va y quién no. Si pones menos nombres que lugares, el invitado escribe el nombre de quien falte.</p>
           <div class="chipin" id="fChips"></div>
           <div class="row2" style="margin-top:8px"><input id="fMiem" placeholder="Nombre de una persona" style="margin:0" autocomplete="off"><button class="btn" id="fMiemAdd" type="button">Añadir</button></div>
         </details>
@@ -218,7 +218,8 @@ function pintar(animar) {
   $('pVer').href = e.url_invitacion || '#';
 
   const c = { nada: 0, vio: 0, si: 0, no: 0 }, pl = { nada: 0, vio: 0, si: 0, no: 0 }; let lugares = 0, pers = 0, abiertas = 0;
-  for (const g of I) { const s = est(g); c[s]++; pl[s] += g.pases; lugares += g.pases; if (s === 'si') pers += g.cantidad || 0; if (g.vistas > 0 || g.asiste != null) abiertas++ }
+  let libres = 0;
+  for (const g of I) { const s = est(g); c[s]++; pl[s] += g.pases; lugares += g.pases; if (s === 'si') { pers += g.cantidad || 0; libres += Math.max(0, g.pases - (g.cantidad || 0)) } if (s === 'no') libres += g.pases; if (g.vistas > 0 || g.asiste != null) abiertas++ }
   fx.num($('hN'), pers);
   $('hOf').textContent = `de ${lug(lugares)} confirmados`;
   $('hPct').textContent = I.length ? `${Math.round(abiertas / I.length * 100)}% de las ${I.length} invitaciones ya fue abierta` : 'Crea tu primera invitación para empezar.';
@@ -226,7 +227,7 @@ function pintar(animar) {
   ['si', 'vio', 'no', 'nada'].forEach((s, i) => segs[i].dataset.w = I.length ? (c[s] / I.length * 100).toFixed(2) : 0);
   fx.bar(segs);
 
-  const sub = { todos: lug(lugares), nada: `${lug(pl.nada)} por saber`, vio: 'conviene recordarles', si: `${pers} ${pers === 1 ? 'persona' : 'personas'}`, no: `${lug(pl.no)} liberados` };
+  const sub = { todos: lug(lugares), nada: `${lug(pl.nada)} por saber`, vio: 'conviene recordarles', si: `${pers} ${pers === 1 ? 'persona' : 'personas'}`, no: `${lug(libres)} liberados` };
   if (!$('tiles').children.length) $('tiles').innerHTML = ['todos', 'si', 'vio', 'nada', 'no'].map(s => `<button class="tile c-${s}" data-f="${s}"><span class="t"><span class="dot"></span>${EST[s]}</span><b>0</b><small></small></button>`).join('');
   for (const t of $('tiles').children) {
     const s = t.dataset.f; t.classList.toggle('on', S.f === s); t.setAttribute('aria-pressed', S.f === s);
@@ -254,12 +255,12 @@ function lista(animar) {
   if (!I.length) { $('lista').innerHTML = `<li class="empty">${S.data.invitados.length ? 'No hay invitaciones con este filtro.' : 'Aún no hay invitaciones. Crea la primera con el formulario.'}</li>`; return }
   $('lista').innerHTML = I.map(g => {
     const s = est(g); let a;
-    if (s === 'si') a = `Confirmó <b>${g.cantidad} de ${g.pases}</b> · ${hace(g.respondido_at)}`;
+    if (s === 'si') a = `Confirmó <b>${g.cantidad} de ${g.pases}</b>${g.pases > g.cantidad ? ` · ${lug(g.pases - g.cantidad)} ${g.pases - g.cantidad === 1 ? 'libre' : 'libres'}` : ''} · ${hace(g.respondido_at)}`;
     else if (s === 'no') a = `Respondió que no podrá asistir · ${hace(g.respondido_at)}`;
     else if (s === 'vio') a = `Abrió la invitación ${veces(g.vistas)} · última ${hace(g.ultima_vista)}`;
     else a = 'Todavía no abre la invitación';
     if ((s === 'si' || s === 'no') && g.vistas) a += ` · la abrió ${veces(g.vistas)}`;
-    const mem = (g.miembros || []).length ? `<div class="mem">${g.miembros.map(m => { const ms = mest(m); return `<span class="c-${ms}"><span class="dot"></span>${esc(m.nombre)} · ${MPILL[ms]}</span>` }).join('')}</div>` : '';
+    const mem = (g.miembros || []).length ? `<div class="mem">${g.miembros.map(m => { const ms = mest(m); return `<span class="c-${ms}"><span class="dot"></span>${esc(m.nombre)} · ${MPILL[ms]}${m.agregado ? ' <em class="agr">· lo escribió el invitado</em>' : ''}</span>` }).join('')}${g.pases > g.miembros.length ? `<span class="c-nada vac"><span class="dot"></span>${g.pases - g.miembros.length === 1 ? '1 lugar sin nombre' : (g.pases - g.miembros.length) + ' lugares sin nombre'}</span>` : ''}</div>` : '';
     return `<li class="row c-${s}" data-id="${g.id}">
       <div class="av">${esc(ini(g.nombre))}</div>
       <div><div class="top"><b>${esc(g.nombre)}</b><span class="pill"><span class="dot"></span>${PILL[s]}</span></div>
@@ -302,7 +303,7 @@ function editar(g) {
    <label for="ePas">Lugares reservados</label><input id="ePas" type="number" min="1" max="50" value="${g.pases}">
    <label for="eTel">WhatsApp</label><input id="eTel" inputmode="tel" value="${esc(g.telefono || '')}">
    <label for="eMie">Nombres de cada persona (uno por línea)</label><textarea id="eMie" placeholder="Opcional">${esc((g.miembros || []).map(m => m.nombre).join('\n'))}</textarea>
-   <p class="hint">Si escribes nombres, los lugares serán la cantidad de nombres.</p>
+   <p class="hint">Puedes poner menos nombres que lugares: el invitado escribirá en la invitación el nombre de quien falte. Nunca podrá pasar de los lugares.</p>
    <div class="acts"><button class="btn" data-x>Cancelar</button><button class="btn pri" data-ok>Guardar</button></div>`,
   async () => {
     const n = $('eNom').value.trim(); if (!n) throw new Error('Escribe el nombre');
@@ -472,11 +473,12 @@ $('vLista').addEventListener('click', e => {
 
 /* ---------- nueva invitación ---------- */
 function pintarForm() {
-  $('fPases').textContent = S.chips.length || S.pases; $('fMenos').disabled = $('fMas').disabled = !!S.chips.length;
+  S.pases = Math.max(S.pases, S.chips.length, 1);
+  $('fPases').textContent = S.pases; $('fMenos').disabled = S.pases <= Math.max(1, S.chips.length); $('fMas').disabled = S.pases >= 50;
   $('fChips').innerHTML = S.chips.map((c, i) => `<span class="chip">${esc(c)}<button data-i="${i}" aria-label="Quitar ${esc(c)}">×</button></span>`).join('');
 }
 const bump = () => { if (fx.on) G.fromTo('#fPases', { scale: 1.25 }, { scale: 1, duration: 0.4, ease: 'power3.out' }) };
-$('fMenos').onclick = () => { S.pases = Math.max(1, S.pases - 1); pintarForm(); bump() };
+$('fMenos').onclick = () => { S.pases = Math.max(1, S.chips.length, S.pases - 1); pintarForm(); bump() };
 $('fMas').onclick = () => { S.pases = Math.min(50, S.pases + 1); pintarForm(); bump() };
 const addChip = () => { const v = $('fMiem').value.trim(); if (!v) return; S.chips.push(v); $('fMiem').value = ''; $('fMiem').focus(); pintarForm(); bump(); fx.pop($('fChips').lastElementChild) };
 $('fMiemAdd').onclick = addChip;
