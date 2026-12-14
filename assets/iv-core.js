@@ -261,6 +261,19 @@ if (DEMO) {
       case 'rsvp_registrar_vista': { const g = find(a.p_codigo); if (g) { g.vistas++; g.ultima_vista = now } return wait(null) }
       case 'rsvp_registrar_vista_miembro': { const g = find(a.p_codigo); const m = g && g.miembros.find(v => v.id === a.p_miembro); if (m) { m.vistas++; m.ultima_vista = now } return wait(null) }
       case 'rsvp_responder': { const g = find(a.p_codigo); g.asiste = a.p_asiste; g.cantidad = a.p_asiste ? Math.min(g.pases, a.p_cantidad) : 0; g.mensaje = a.p_mensaje; g.respondido_at = now; return wait({ ok: true }) }
+      case 'rsvp_responder_personas': {
+        const g = find(a.p_codigo); if (a.p_personas.length > g.pases) throw new Error(`Esta invitación es para ${g.pases} personas`);
+        const keep = [];
+        a.p_personas.forEach(x => {
+          let m = x.id && g.miembros.find(v => v.id === x.id);
+          if (m) { m.asiste = x.asiste; if (m.agregado && x.nombre) m.nombre = x.nombre }
+          else if (x.nombre) { m = M(x.nombre, x.asiste); m.agregado = !(x.titular && x.nombre === g.nombre && !g.miembros.some(v => !v.agregado)); g.miembros.push(m) }
+          if (m) keep.push(m);
+        });
+        g.miembros = g.miembros.filter(m => !m.agregado || keep.includes(m)); g.miembros.forEach(m => { if (!m.agregado && !keep.includes(m)) m.asiste = false });
+        g.cantidad = g.miembros.filter(m => m.asiste).length; g.asiste = g.cantidad > 0; if (a.p_mensaje) g.mensaje = a.p_mensaje; g.respondido_at = now;
+        return wait({ ok: true, cantidad: g.cantidad });
+      }
       case 'rsvp_responder_miembros': { const g = find(a.p_codigo); g.miembros.forEach(m => m.asiste = a.p_asisten.includes(m.id)); g.cantidad = g.miembros.filter(m => m.asiste).length; g.asiste = g.cantidad > 0; if (a.p_mensaje) g.mensaje = a.p_mensaje; g.respondido_at = now; return wait({ ok: true }) }
     }
     throw new Error('En la vista previa esto no está disponible');
