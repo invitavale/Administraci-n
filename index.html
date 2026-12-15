@@ -254,7 +254,7 @@ function lista(animar) {
   if (!I.length) { $('lista').innerHTML = `<li class="empty">${S.data.invitados.length ? 'No hay invitaciones con este filtro.' : 'Aún no hay invitaciones. Crea la primera con el formulario.'}</li>`; return }
   $('lista').innerHTML = I.map(g => {
     const s = est(g); let a;
-    if (s === 'si') a = `Confirmó <b>${g.cantidad} de ${g.pases}</b> · ${hace(g.respondido_at)}`;
+    if (s === 'si') a = `Confirmó <b>${g.cantidad} de ${g.pases}</b>${(g.acompanantes || []).length ? ' · con ' + g.acompanantes.map(esc).join(', ') : ''} · ${hace(g.respondido_at)}`;
     else if (s === 'no') a = `Respondió que no podrá asistir · ${hace(g.respondido_at)}`;
     else if (s === 'vio') a = `Abrió la invitación ${veces(g.vistas)} · última ${hace(g.ultima_vista)}`;
     else a = 'Todavía no abre la invitación';
@@ -518,7 +518,7 @@ $('lXls').onclick = async () => {
     const col = { si: 'FFE3F4EB', no: 'FFFBE5E3', vio: 'FFFDF1D8', nada: 'FFF1EFF3' };
     I.forEach((g, i) => {
       const s = est(g);
-      const r = ws.addRow([i + 1, g.nombre + ((g.miembros || []).length ? ' (' + g.miembros.map(m => m.nombre + ': ' + MPILL[mest(m)]).join(', ') + ')' : ''), g.pases, telFmt(g.telefono), PILL[s], s === 'si' ? g.cantidad : '', g.vistas, g.ultima_vista ? new Date(g.ultima_vista) : '', g.mensaje || '', { text: linkDe(g), hyperlink: linkDe(g) }]);
+      const r = ws.addRow([i + 1, g.nombre + ((g.miembros || []).length ? ' (' + g.miembros.map(m => m.nombre + ': ' + MPILL[mest(m)]).join(', ') + ')' : '') + (s === 'si' && (g.acompanantes || []).length ? ' (con ' + g.acompanantes.join(', ') + ')' : ''), g.pases, telFmt(g.telefono), PILL[s], s === 'si' ? g.cantidad : '', g.vistas, g.ultima_vista ? new Date(g.ultima_vista) : '', g.mensaje || '', { text: linkDe(g), hyperlink: linkDe(g) }]);
       r.getCell(5).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: col[s] } }; r.getCell(8).numFmt = 'dd/mm/yyyy h:mm'; r.getCell(10).font = { color: { argb: 'FF1D4ED8' }, underline: true }; r.alignment = { vertical: 'top', wrapText: true };
     });
     const buf = await wb.xlsx.writeBuffer(); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
