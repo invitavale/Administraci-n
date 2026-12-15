@@ -101,7 +101,7 @@
         <input id="fTel" inputmode="tel" placeholder="809 555 1234" autocomplete="off">
         <details id="fGrupo">
           <summary>Agregar el nombre de cada persona</summary>
-          <p class="hint">Al abrir, la invitación preguntará “¿Quién eres?”. Así sabrás quién de la familia la vio y quién va.</p>
+          <p class="hint" id="fGrupoHint">Al abrir, la invitación preguntará “¿Quién eres?”. Así sabrás quién de la familia la vio y quién va.</p>
           <div class="chipin" id="fChips"></div>
           <div class="row2" style="margin-top:8px"><input id="fMiem" placeholder="Nombre de una persona" style="margin:0" autocomplete="off"><button class="btn" id="fMiemAdd" type="button">Añadir</button></div>
         </details>
@@ -202,7 +202,7 @@ async function cargar(silencioso) {
   try {
     S.data = await rpc('rsvp_cli_panel', { p_event: S.ev, p_pin: S.pin });
     if (!S.data || !S.data.evento) throw new Error('Este evento no existe.');
-    pintar(!silencioso); return true;
+    pintar(!silencioso); if (esLista()) pintarForm(); return true;
   } catch (e) { if (!silencioso) toast(e.message); return false }
 }
 
@@ -254,7 +254,8 @@ function lista(animar) {
   if (!I.length) { $('lista').innerHTML = `<li class="empty">${S.data.invitados.length ? 'No hay invitaciones con este filtro.' : 'Aún no hay invitaciones. Crea la primera con el formulario.'}</li>`; return }
   $('lista').innerHTML = I.map(g => {
     const s = est(g); let a;
-    if (s === 'si') a = `Confirmó <b>${g.cantidad} de ${g.pases}</b>${(g.acompanantes || []).length ? ' · con ' + g.acompanantes.map(esc).join(', ') : ''} · ${hace(g.respondido_at)}`;
+    if (s === 'si' && esLista()) { const van = (g.titular_asiste ? [g.nombre] : []).concat((g.miembros || []).filter(m => m.asiste).map(m => m.nombre), g.acompanantes || []); a = `Confirmó <b>${g.cantidad} de ${g.pases}</b>${van.length ? ' · van ' + van.map(esc).join(', ') : ''} · ${hace(g.respondido_at)}`; }
+    else if (s === 'si') a = `Confirmó <b>${g.cantidad} de ${g.pases}</b>${(g.acompanantes || []).length ? ' · con ' + g.acompanantes.map(esc).join(', ') : ''} · ${hace(g.respondido_at)}`;
     else if (s === 'no') a = `Respondió que no podrá asistir · ${hace(g.respondido_at)}`;
     else if (s === 'vio') a = `Abrió la invitación ${veces(g.vistas)} · última ${hace(g.ultima_vista)}`;
     else a = 'Todavía no abre la invitación';
@@ -302,7 +303,7 @@ function editar(g) {
    <label for="ePas">Lugares reservados</label><input id="ePas" type="number" min="1" max="50" value="${g.pases}">
    <label for="eTel">WhatsApp</label><input id="eTel" inputmode="tel" value="${esc(g.telefono || '')}">
    <label for="eMie">Nombres de cada persona (uno por línea)</label><textarea id="eMie" placeholder="Opcional">${esc((g.miembros || []).map(m => m.nombre).join('\n'))}</textarea>
-   <p class="hint">Si escribes nombres, los lugares serán la cantidad de nombres.</p>
+   <p class="hint">${esLista() ? 'Los lugares nunca serán menos que las personas. Si el nombre empieza con “Familia”, no cuenta como persona. Los lugares que sobren los escribe el invitado (acompañantes).' : 'Si escribes nombres, los lugares serán la cantidad de nombres.'}</p>
    <div class="acts"><button class="btn" data-x>Cancelar</button><button class="btn pri" data-ok>Guardar</button></div>`,
   async () => {
     const n = $('eNom').value.trim(); if (!n) throw new Error('Escribe el nombre');
@@ -471,12 +472,22 @@ $('vLista').addEventListener('click', e => {
 });
 
 /* ---------- nueva invitación ---------- */
+const esLista = () => !!(S.data && S.data.evento && S.data.evento.formulario === 'lista');
+const titularCuenta = n => !/^familia(\s|$)/i.test((n || '').trim());
+const minLista = () => S.chips.length + (titularCuenta($('fNom').value) && $('fNom').value.trim() ? 1 : 0);
 function pintarForm() {
+  if (esLista()) {
+    S.pases = Math.max(S.pases, minLista(), 1);
+    $('fPases').textContent = S.pases; $('fMenos').disabled = S.pases <= Math.max(1, minLista()); $('fMas').disabled = false;
+    $('fGrupoHint').textContent = 'Escribe a cada persona. Si el nombre de arriba empieza con “Familia”, es solo el título y no cuenta. Si pones más lugares que personas, el invitado escribe a sus acompañantes.';
+  } else {
   $('fPases').textContent = S.chips.length || S.pases; $('fMenos').disabled = $('fMas').disabled = !!S.chips.length;
+  }
   $('fChips').innerHTML = S.chips.map((c, i) => `<span class="chip">${esc(c)}<button data-i="${i}" aria-label="Quitar ${esc(c)}">×</button></span>`).join('');
 }
 const bump = () => { if (fx.on) G.fromTo('#fPases', { scale: 1.25 }, { scale: 1, duration: 0.4, ease: 'power3.out' }) };
-$('fMenos').onclick = () => { S.pases = Math.max(1, S.pases - 1); pintarForm(); bump() };
+$('fMenos').onclick = () => { S.pases = Math.max(esLista() ? Math.max(1, minLista()) : 1, S.pases - 1); pintarForm(); bump() };
+$('fNom').addEventListener('input', () => { if (esLista()) pintarForm() });
 $('fMas').onclick = () => { S.pases = Math.min(50, S.pases + 1); pintarForm(); bump() };
 const addChip = () => { const v = $('fMiem').value.trim(); if (!v) return; S.chips.push(v); $('fMiem').value = ''; $('fMiem').focus(); pintarForm(); bump(); fx.pop($('fChips').lastElementChild) };
 $('fMiemAdd').onclick = addChip;
