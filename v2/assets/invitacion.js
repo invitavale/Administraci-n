@@ -196,6 +196,7 @@
         g = { tipo: 'familia', nombre: 'Familia Pérez', lugares: 4, vencida: false, respondio: false, limite: f.getFullYear() + '-' + ('0' + (f.getMonth() + 1)).slice(-2) + '-' + ('0' + f.getDate()).slice(-2),
           personas: ['Juan Pérez', 'María Gómez', 'Luis Pérez'].map(function (n, k) { return { id: 'e' + k, nombre: n, origen: 'anfitrion', asiste: null } }) };
       }
+      if (caja && caja.hasAttribute('data-abierto')) abierto = true; // va dentro de una ventana que ya abrió un botón
       if (g && g.respondio) aviso = true; // ya respondió: se ve su respuesta y el botón para cambiarla
       rellenar();
       if (caja) { if (g) pintar(); else if (!d.evento) mensaje('La confirmación todavía no está disponible', 'Vuelve a abrir la invitación más tarde o escríbeles a los anfitriones.'); else if (COD) mensaje('Este enlace no es válido', 'Puede que esté incompleto. Pídeles a los anfitriones que te lo envíen otra vez.'); else mensaje('Confirma con tu enlace personal', 'Abre la invitación desde el enlace que te enviaron los anfitriones para confirmar.') }
