@@ -20,7 +20,7 @@
   var q = new URLSearchParams(location.search);
   var COD = (q.get('i') || '').trim().toLowerCase();
   var REPO = decodeURIComponent(location.pathname.split('/')[1] || '');
-  var g = null, caja = null, ejemplo = false, aviso = false, plan = null, nota = '';
+  var g = null, caja = null, ejemplo = false, aviso = false, abierto = false, plan = null, nota = '';
 
   function rpc(fn, args) {
     return fetch(SB_URL + '/rest/v1/rpc/' + fn, { method: 'POST', headers: { apikey: SB_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(args) })
@@ -52,6 +52,7 @@
       '#iv-confirmar .iv-btn{display:block;width:100%;margin-top:.7rem;min-height:50px;padding:.6rem 1rem;border-radius:999px;border:1px solid var(--iv-acento);background:var(--iv-acento);color:var(--iv-sobre);font:inherit;font-weight:600;cursor:pointer}' +
       '#iv-confirmar .iv-btn.iv-alt{background:transparent;border-color:var(--iv-borde);color:inherit}#iv-confirmar .iv-btn:disabled{opacity:.6;cursor:default}' +
       '#iv-confirmar :focus-visible{outline:2px solid var(--iv-acento);outline-offset:2px}' +
+      '#iv-confirmar .iv-abrir{width:auto!important;max-width:100%;margin:0 auto;padding-left:1.8rem;padding-right:1.8rem}#iv-confirmar .iv-h:focus{outline:none}#iv-confirmar{scroll-margin-top:1.5rem}@media (prefers-reduced-motion:no-preference){#iv-confirmar.iv-entra>*{animation:iv-entra .35s ease-out both}}@keyframes iv-entra{from{opacity:0;transform:translateY(10px)}}' +
       '#iv-confirmar .iv-nota{color:var(--iv-suave);font-size:.88em;margin:.6rem 0 0}' +
       '#iv-confirmar .iv-caja{padding:1.1rem 1rem;border-radius:var(--iv-radio);border:1px solid var(--iv-borde);background:var(--iv-fondo);margin-bottom:.9rem}#iv-confirmar .iv-caja p:last-child{margin:0}' +
       '#iv-confirmar [hidden]{display:none!important}#iv-confirmar .iv-lista input[type=text]:not([hidden]){margin-top:-.15rem}#iv-confirmar .iv-et{display:block;text-align:left;font-size:.9em;margin:0 0 .5rem}#iv-confirmar .iv-et input{margin-top:.25rem!important}#iv-confirmar .iv-al{margin-top:.9rem;text-align:left}#iv-confirmar .iv-al .iv-persona{margin-bottom:.7rem}' +
@@ -91,6 +92,11 @@
         '<button type="button" class="iv-btn iv-alt" data-x="cambiar">Cambiar mi respuesta</button><p class="iv-nota">Puedes cambiarla hasta el ' + esc(fecha(g.limite)) + '.</p>';
       return;
     }
+    // cerrada: solo el botón; las opciones aparecen al tocarlo
+    if (!abierto) {
+      caja.innerHTML = '<button type="button" class="iv-btn iv-abrir" data-x="abrir" aria-expanded="false">Confirmar asistencia</button><p class="iv-nota">Tienes hasta el ' + esc(fecha(g.limite)) + '.</p>';
+      return;
+    }
     var fijos = g.personas.filter(function (p) { return p.origen === 'anfitrion' }), puestos = g.personas.filter(function (p) { return p.origen === 'invitado' });
     var libres = Math.max(0, g.lugares - fijos.length), uno = g.lugares === 1, h = '';
     fijos.forEach(function (p) {
@@ -109,7 +115,7 @@
       (libres && !fijos.length ? '<p class="iv-nota">Escribe el nombre de cada persona que asistirá. Solo contamos los nombres que escribas.</p>' : '') +
       (plan.evento && plan.evento.alergias ? '<div class="iv-al"><label class="iv-persona"><input type="checkbox" data-al' + (g.personas.some(function (p) { return p.asiste && p.alergia }) ? ' checked' : '') + '><span>Alguien tiene alergias o una dieta especial (opcional)</span></label><div data-als></div></div>' : '') +
       '<textarea data-f="msg" maxlength="500" aria-label="Mensaje" placeholder="' + esc(txt('placeholder', 'Déjales un mensaje (opcional)')) + '">' + esc(g.mensaje || '') + '</textarea>' +
-      '<button type="button" class="iv-btn" data-x="si">Confirmar asistencia</button>' +
+      '<button type="button" class="iv-btn" data-x="si">Enviar mi respuesta</button>' +
       '<button type="button" class="iv-btn iv-alt" data-x="no">' + (uno ? 'No podré asistir' : 'Ninguno podrá asistir') + '</button><p class="iv-err" role="alert"></p>';
     alergias();
   }
@@ -141,7 +147,12 @@
   function clic(e) {
     var b = e.target.closest('button[data-x]'); if (!b) return;
     var x = b.getAttribute('data-x');
-    if (x === 'cambiar') { aviso = false; pintar(); return }
+    if (x === 'cambiar' || x === 'abrir') {
+      aviso = false; abierto = true; pintar(); caja.classList.add('iv-entra');
+      var t = caja.querySelector('.iv-h'); t.tabIndex = -1; t.focus({ preventScroll: true });
+      if (caja.getBoundingClientRect().top < 0 || x === 'abrir') caja.scrollIntoView({ block: 'start', behavior: 'smooth' });
+      return;
+    }
     var err = caja.querySelector('.iv-err'), van = [], nuevos = []; err.textContent = '';
     if (x === 'si') {
       caja.querySelectorAll('[data-p]:checked').forEach(function (i) { van.push(i.getAttribute('data-p')) });
@@ -166,7 +177,7 @@
       if (m.message.indexOf('CAMBIO|') === 0) return rpc('iv2_abrir', { p_repo: REPO, p_codigo: COD }).then(function (r) {
         g = r.invitado; if (!g) return location.reload();
         nota = g.respondio ? 'Alguien de esta invitación ya respondió. Esto es lo que quedó guardado: revísalo y confirma de nuevo solo si quieres cambiarlo.' : 'Los anfitriones cambiaron esta invitación. Revisa cómo quedó y confirma.';
-        escrito = {}; rellenar(); pintar(); caja.scrollIntoView({ block: 'start', behavior: 'smooth' });
+        escrito = {}; abierto = true; aviso = false; rellenar(); pintar(); caja.scrollIntoView({ block: 'start', behavior: 'smooth' });
       }).catch(function (x) { err.textContent = x.message });
       // si la fecha venció con la página abierta, se muestra el aviso completo
       if (/tiempo para confirmar/i.test(m.message)) { g.vencida = true; pintar() } else err.textContent = m.message;
@@ -185,6 +196,7 @@
         g = { tipo: 'familia', nombre: 'Familia Pérez', lugares: 4, vencida: false, respondio: false, limite: f.getFullYear() + '-' + ('0' + (f.getMonth() + 1)).slice(-2) + '-' + ('0' + f.getDate()).slice(-2),
           personas: ['Juan Pérez', 'María Gómez', 'Luis Pérez'].map(function (n, k) { return { id: 'e' + k, nombre: n, origen: 'anfitrion', asiste: null } }) };
       }
+      if (g && g.respondio) aviso = true; // ya respondió: se ve su respuesta y el botón para cambiarla
       rellenar();
       if (caja) { if (g) pintar(); else if (!d.evento) mensaje('La confirmación todavía no está disponible', 'Vuelve a abrir la invitación más tarde o escríbeles a los anfitriones.'); else if (COD) mensaje('Este enlace no es válido', 'Puede que esté incompleto. Pídeles a los anfitriones que te lo envíen otra vez.'); else mensaje('Confirma con tu enlace personal', 'Abre la invitación desde el enlace que te enviaron los anfitriones para confirmar.') }
       emit('invitavale:listo', ejemplo ? null : g);
