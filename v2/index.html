@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex">
 <title>Tus invitados · Invitavale</title>
 <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/panel.css?v=2">
+<link rel="stylesheet" href="assets/panel.css?v=3">
 </head>
 <body>
 <main>
@@ -39,11 +39,10 @@
       <button class="link" id="rCup" style="margin-top:10px">Cambiar el total de cupos</button>
     </section>
     <div id="aviso"></div>
-    <h2>Fechas para confirmar</h2>
-    <p class="hint">Cada ronda es un grupo de invitaciones con su propia fecha. Lo que hagas en una no cambia las demás.</p>
-    <div class="rondas" id="rondas"></div>
+    <div class="fechas" id="rondas" role="group" aria-label="Fechas para confirmar"></div>
+    <button class="btn pri ancho" id="abrirF" aria-expanded="false" aria-controls="cajaF">Nueva invitación</button>
     <div class="cols">
-      <section class="tarjeta" aria-labelledby="fTit"><h2 id="fTit">Nueva invitación</h2><div id="fNuevo"></div>
+      <section class="tarjeta" id="cajaF" aria-labelledby="fTit"><h2 id="fTit">Nueva invitación</h2><div id="fNuevo"></div>
         <p class="err" id="fErr" role="alert"></p><div class="acts"><button class="btn pri ancho" id="fCrear">Crear invitación</button></div><div id="fListo"></div></section>
       <section><h2 id="lTit">Invitaciones</h2>
         <div class="filtros"><input id="lBus" type="search" placeholder="Buscar" aria-label="Buscar invitado">
@@ -58,7 +57,7 @@
 <script>
 {
 const { $, esc, store, rpc, entrar, llave, urlInv, lug, cup, dia, fechaHora, isoRD, hace, toast, copiar, modal, IC } = V2;
-const S = { repo: new URLSearchParams(location.search).get('e'), pin: null, d: null, fil: 'todas', bus: '' };
+const S = { repo: new URLSearchParams(location.search).get('e'), pin: null, d: null, fil: 'todas', bus: '', abiertas: new Set() };
 const VISTAS = ['vEntrar', 'vInicio', 'vPanel'];
 const show = v => { if (!$(v).hidden) return; VISTAS.forEach(x => $(x).hidden = x !== v); scrollTo(0, 0) };
 const api = (fn, a = {}) => rpc(fn, { p_repo: S.repo, p_pin: S.pin, ...a });
@@ -67,10 +66,11 @@ const van = g => g.personas.filter(p => p.asiste);
 const est = g => g.respondido_at ? (van(g).length ? 'si' : 'no') : g.vencida ? 'tarde' : g.vistas ? 'vio' : 'nada';
 const enlace = g => urlInv(S.d.evento.repo) + '?i=' + g.codigo;
 const plural = g => g.tipo !== 'persona' || g.personas.filter(p => p.origen === 'anfitrion').length > 1;
-function waDe(g) {
+function waDe(g, recordar) {
   const e = S.d.evento, t = (g.telefono || '').replace(/\D/g, ''), le = plural(g) ? 'los' : 'te', con = plural(g) ? 'con ustedes' : 'contigo', tu = plural(g) ? 'su' : 'tu';
   const m = (e.tipo === 'boda' ? `Hola ${g.nombre}, con mucho cariño ${le} invitamos a nuestra boda. Será un honor compartir ${con} este día tan especial.` : `Hola ${g.nombre}, con mucho cariño ${le} invitamos a los XV años de ${e.titulo.replace(/^\s*(mis\s+)?(xv|quince|15)(\s+años)?(\s+de)?\s+/i, '')}.`) + ` Aquí está ${tu} invitación:\n${enlace(g)}`;
-  return `https://wa.me/${t.length === 10 ? '1' + t : t}?text=${encodeURIComponent(m)}`;
+  const rec = `Hola ${g.nombre}, ¿nos ${plural(g) ? 'podrán' : 'podrás'} acompañar? ${plural(g) ? 'Pueden' : 'Puedes'} confirmar hasta el ${dia(g.limite)} desde ${tu} invitación:\n${enlace(g)}`;
+  return `https://wa.me/${t.length === 10 ? '1' + t : t}?text=${encodeURIComponent(recordar ? rec : m)}`;
 }
 
 async function cargar() {
@@ -99,9 +99,8 @@ function pintar() {
   const act = R.filter(r => !r.vencida), tarde = I.filter(g => est(g) === 'tarde').length, fin = isoRD(e.fecha_evento) < e.hoy;
   $('aviso').innerHTML = fin ? `<div class="aviso"><b>El evento ya pasó</b><p>Los datos se borran 30 días después del evento. Descarga el Excel si quieres guardarlos.</p></div>`
     : !act.length ? `<div class="aviso"><b>Ya pasó la fecha para confirmar</b><p>${conf} ${conf === 1 ? 'persona confirmó' : 'personas confirmaron'}${tarde ? ` y ${tarde} ${tarde === 1 ? 'invitación no respondió' : 'invitaciones no respondieron'} a tiempo` : ''}. ${e.libres ? `Te quedan ${cup(e.libres)}: crea una ronda nueva con otra fecha para invitar a más personas.` : 'No te quedan cupos libres.'}</p>${e.libres ? '<div class="acts"><button class="btn pri" data-ronda>Crear ronda nueva</button></div>' : ''}</div>` : '';
-  $('rondas').innerHTML = R.map(r => { const n = I.filter(g => g.ronda_id === r.id), c = n.filter(g => g.respondido_at).length;
-    return `<div class="ronda${r.vencida ? ' pasada' : ''}"><h3>Ronda ${r.numero}</h3><p>${r.vencida ? 'Cerró el' : 'Hasta el'} <b>${esc(dia(r.fecha_limite))}</b></p><p class="hint">${n.length} ${n.length === 1 ? 'invitación' : 'invitaciones'} · ${c} ${c === 1 ? 'respondió' : 'respondieron'}</p>${fin ? '' : `<button class="link" data-fecha="${r.id}">Cambiar la fecha</button>`}</div>` }).join('')
-    + (fin ? '' : `<div class="ronda"><h3>Otra fecha</h3><p class="hint">Para invitar a más personas con una fecha distinta.</p><button class="link" data-ronda>Crear ronda nueva</button></div>`);
+  $('rondas').innerHTML = R.map(r => `<button data-fecha="${r.id}"${fin ? ' disabled' : ''} class="${r.vencida ? 'pasada' : ''}">${R.length > 1 ? `Ronda ${r.numero}: ${r.vencida ? 'cerró el' : 'hasta el'}` : r.vencida ? 'Cerró el' : 'Fecha límite:'} <b>${esc(dia(r.fecha_limite))}</b>${fin ? '' : IC.editar}</button>`).join('')
+    + (fin || !act.length ? '' : '<button class="otra" data-ronda>+ Otra fecha</button>');
   if (!F.host) F.montar($('fNuevo')); F.rondas();
   const sel = $('lFil'), op = [['todas', 'Todas'], ...Object.entries(EST), ...(R.length > 1 ? R.map(r => ['r:' + r.id, 'Ronda ' + r.numero]) : [])];
   sel.innerHTML = op.map(([v, t]) => `<option value="${v}">${esc(t)}</option>`).join(''); sel.value = S.fil; if (!sel.value) sel.value = S.fil = 'todas';
@@ -109,28 +108,31 @@ function pintar() {
 }
 const norm = s => (s || '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ');
 /* acompañantes que escribió el invitado y que ya están en otra invitación */
+const OJO = d => `<div class="ojo">${esc(d.join(' y '))} también ${d.length > 1 ? 'tienen' : 'tiene'} otra invitación. Revisa si ${d.length > 1 ? 'están' : 'está'} contando dos veces.</div>`;
 const repetidos = g => g.personas.filter(p => p.origen === 'invitado' && p.asiste && S.d.invitados.some(o => o.id !== g.id && o.personas.some(x => x.asiste !== false && norm(x.nombre) === norm(p.nombre)))).map(p => p.nombre);
 function lista() {
   const R = S.d.rondas, b = norm(S.bus.trim());
   const I = S.d.invitados.filter(g => (S.fil === 'todas' || (S.fil.startsWith('r:') ? g.ronda_id === S.fil.slice(2) : est(g) === S.fil)) && (!b || norm([g.nombre, g.telefono, ...g.personas.map(p => p.nombre)].join(' ')).includes(b)));
   $('lTit').textContent = `Invitaciones (${I.length})`;
   $('lista').innerHTML = I.length ? I.map(g => {
-    const s = est(g), r = R.find(x => x.id === g.ronda_id), faltan = g.lugares - g.personas.length, titulo = g.tipo === 'familia' || g.tipo === 'grupo';
-    const det = s === 'si' ? `Van ${van(g).length} de ${g.lugares} · ${g.marcado ? 'lo marcaste tú ' : ''}${hace(g.respondido_at)}` : s === 'no' ? `${g.marcado ? 'Lo marcaste tú' : 'Respondió'} ${hace(g.respondido_at)}` : s === 'vio' ? `La abrió ${hace(g.ultima_vista)}` : '';
-    const gente = titulo || g.personas.length > 1 || (s === 'si' && g.lugares > 1) ? g.personas.map(p => `<span class="c-${p.asiste ? 'si' : p.asiste === false ? 'no' : 'nada'}">${esc(p.nombre)}${p.origen === 'invitado' ? ' (acompañante)' : ''}</span>`).join('') : '';
-    const al = g.personas.filter(p => p.asiste && p.alergia), dob = repetidos(g);
-    return `<li class="fila" data-id="${g.id}"><div class="t"><b>${esc(g.nombre)}</b><span class="est c-${s}"><i class="pt"></i>${EST[s]}</span></div>
-      <p class="m">${lug(g.lugares)}${R.length > 1 ? ' · Ronda ' + r.numero : ''} · ${g.vencida ? 'cerró' : 'hasta'} el ${esc(dia(g.limite))}${g.extra && g.extra > r.fecha_limite ? ' (más tiempo)' : ''}</p>
-      ${det ? `<p class="m">${det}</p>` : ''}${gente || (faltan > 0 && !g.respondido_at) ? `<div class="gente">${gente}${faltan > 0 && !g.respondido_at ? `<span>${faltan} por completar</span>` : ''}</div>` : ''}${al.length ? `<p class="m"><b>Alergias o dieta:</b> ${al.map(p => esc(p.nombre) + ': ' + esc(p.alergia)).join(' · ')}</p>` : ''}${dob.length ? `<div class="ojo">${esc(dob.join(' y '))} también ${dob.length > 1 ? 'tienen' : 'tiene'} otra invitación. Revisa si ${dob.length > 1 ? 'están' : 'está'} contando dos veces.</div>` : ''}${g.mensaje ? `<blockquote>${esc(g.mensaje)}</blockquote>` : ''}
-      <div class="acts"><a class="btn" href="${esc(waDe(g))}" target="_blank" rel="noopener">${IC.wa}Enviar</a><button class="btn" data-a="copiar">${IC.copiar}Copiar</button><button class="btn" data-a="marcar">Marcar quién va</button>${g.vencida && isoRD(S.d.evento.fecha_evento) >= S.d.evento.hoy ? `<button class="btn" data-a="tiempo">${IC.reloj}Dar más tiempo</button>` : ''}
-      <button class="btn ico" data-a="editar" aria-label="Editar ${esc(g.nombre)}">${IC.editar}</button><a class="btn ico" href="${esc(enlace(g))}&prev=1" target="_blank" rel="noopener" aria-label="Ver la invitación de ${esc(g.nombre)}">${IC.ver}</a><button class="btn ico" data-a="quitar" aria-label="Borrar ${esc(g.nombre)}">${IC.quitar}</button></div></li>`;
+    const s = est(g), faltan = g.lugares - g.personas.length, dob = repetidos(g), ab = S.abiertas.has(g.id), r = R.find(x => x.id === g.ronda_id);
+    const le = plural(g) ? 'les' : 'le', abierto = isoRD(S.d.evento.fecha_evento) >= S.d.evento.hoy, wa = t => `<a class="btn${s === 'nada' || s === 'vio' ? ' wa' : ''}" href="${esc(waDe(g, s === 'vio'))}" target="_blank" rel="noopener">${IC.wa}${t}</a>`;
+    const tiempo = c => g.vencida && abierto ? `<button class="btn ${c}" data-a="tiempo">${IC.reloj}Dar más tiempo</button>` : '';
+    // arriba, lo más útil según cómo va la invitación
+    const uno = s === 'nada' ? wa('Enviar por WhatsApp') : s === 'vio' ? wa(`Recordar${le} por WhatsApp`) : tiempo(s === 'tarde' ? 'pri' : '');
+    const gente = g.personas.map(p => `<li><span>${esc(p.nombre)}${p.origen === 'invitado' ? '<small>Acompañante</small>' : ''}${p.asiste && p.alergia ? `<small>Alergia o dieta: ${esc(p.alergia)}</small>` : ''}</span>${g.respondido_at ? `<b class="c-${p.asiste ? 'si' : p.asiste === false ? 'no' : 'nada'}">${p.asiste ? 'Va' : p.asiste === false ? 'No va' : 'Sin responder'}</b>` : ''}</li>`).join('');
+    return `<li class="fila" data-id="${g.id}"><button class="t" data-abrir aria-expanded="${ab}"><b>${esc(g.nombre)}</b><span class="est c-${s}"><i class="pt"></i>${EST[s]}${s === 'si' && g.lugares > 1 ? ` ${van(g).length} de ${g.lugares}` : ''}</span></button>${dob.length ? OJO(dob) : ''}
+      <div class="det"${ab ? '' : ' hidden'}><p class="m">${lug(g.lugares)}. ${g.vencida ? 'Cerró el' : (plural(g) ? 'Pueden' : 'Puede') + ' confirmar hasta el'} ${esc(dia(g.limite))}${g.extra && g.extra > r.fecha_limite ? ', con más tiempo' : ''}.${g.respondido_at ? ` ${g.marcado ? 'Lo marcaste tú' : 'Respondió'} ${hace(g.respondido_at)}.` : s === 'vio' ? ` La abrió ${hace(g.ultima_vista)}.` : ''}</p>
+      <ul class="quien">${gente}${faltan > 0 && !g.respondido_at ? `<li class="pend">${faltan === 1 ? 'Falta 1 nombre' : `Faltan ${faltan} nombres`}. ${plural(g) ? 'Ellos lo escriben' : 'Lo escribe'} al confirmar.</li>` : ''}</ul>
+      ${g.mensaje ? `<blockquote><small>Su mensaje</small>${esc(g.mensaje)}</blockquote>` : ''}
+      <div class="ops">${uno ? `<div class="uno">${uno}</div>` : ''}<button class="btn" data-a="editar">Editar</button><button class="btn" data-a="copiar">Copiar enlace</button></div><button class="borrar" data-a="quitar">Borrar invitación</button></div></li>`;
   }).join('') : `<li class="vacio">${S.d.invitados.length ? 'Nadie coincide con esa búsqueda.' : 'Todavía no hay invitaciones. Crea la primera con el formulario.'}</li>`;
 }
 $('lBus').oninput = e => { S.bus = e.target.value; lista() };
 $('lFil').onchange = e => { S.fil = e.target.value; lista() };
 
 const pideFecha = (t, s, val, fn, ok = 'Guardar') => { const e = S.d.evento; modal(`<h2>${t}</h2><p class="sub">${s}</p><label for="mF">Pueden confirmar hasta el</label><input type="date" id="mF" min="${e.hoy}" max="${isoRD(e.fecha_evento)}" value="${val || ''}"><div class="acts"><button class="btn" data-cerrar>Cancelar</button><button class="btn pri" data-ok>${ok}</button></div>`, async () => { await fn($('mF').value || null); await cargar() }) };
-const nuevaRonda = () => pideFecha('Ronda nueva', `Las invitaciones que crees en esta ronda llevarán esta fecha. Las anteriores no cambian. Tienes ${cup(S.d.evento.libres)} ${S.d.evento.libres === 1 ? 'libre' : 'libres'}.`, '', async f => { F.d.ronda = await api('iv2_ronda', { p_id: null, p_fecha: f }); toast('Ronda creada. Ya puedes crear sus invitaciones') }, 'Crear ronda');
+const nuevaRonda = () => pideFecha('Ronda nueva', `Las invitaciones que crees en esta ronda llevarán esta fecha. Las anteriores no cambian. Tienes ${cup(S.d.evento.libres)} ${S.d.evento.libres === 1 ? 'libre' : 'libres'}.`, '', async f => { F.d.ronda = await api('iv2_ronda', { p_id: null, p_fecha: f }); verForm(true); toast('Ronda creada. Ya puedes crear sus invitaciones') }, 'Crear ronda');
 $('vPanel').addEventListener('click', ev => {
   if (ev.target.closest('[data-ronda]')) return nuevaRonda();
   const f = ev.target.closest('[data-fecha]'); if (!f) return; const r = S.d.rondas.find(x => x.id === f.dataset.fecha);
@@ -138,19 +140,18 @@ $('vPanel').addEventListener('click', ev => {
 });
 $('rCup').onclick = () => modal(`<h2>Total de cupos</h2><label for="mC">¿Cuántas personas caben?</label><input id="mC" type="number" inputmode="numeric" min="1" max="2000" value="${S.d.evento.cupos}"><p class="hint">Ahora hay ${cup(S.d.evento.ocupados)} ${S.d.evento.ocupados === 1 ? 'ocupado' : 'ocupados'}.</p><div class="acts"><button class="btn" data-cerrar>Cancelar</button><button class="btn pri" data-ok>Guardar</button></div>`, async () => { await api('iv2_cupos', { p_cupos: +$('mC').value || null }); await cargar() });
 
+const verForm = si => { $('cajaF').classList.toggle('ver', si); $('abrirF').setAttribute('aria-expanded', si); $('abrirF').textContent = si ? 'Cerrar' : 'Nueva invitación'; $('abrirF').classList.toggle('pri', !si) };
+$('abrirF').onclick = () => verForm(!$('cajaF').classList.contains('ver'));
 $('lista').onclick = ev => {
+  const t = ev.target.closest('[data-abrir]');
+  if (t) { const f = t.closest('.fila'), si = !S.abiertas.has(f.dataset.id); S.abiertas[si ? 'add' : 'delete'](f.dataset.id); t.setAttribute('aria-expanded', si); f.querySelector('.det').hidden = !si; return }
   const b = ev.target.closest('[data-a]'); if (!b) return; const g = S.d.invitados.find(x => x.id === b.closest('.fila').dataset.id), a = b.dataset.a;
   if (a === 'copiar') copiar(enlace(g));
   if (a === 'tiempo') pideFecha(`Más tiempo para ${esc(g.nombre)}`, 'Solo cambia para esta invitación y su enlace es el mismo: avísale que ya puede confirmar.', '', async f => { await api('iv2_tiempo', { p_id: g.id, p_fecha: f }); toast('Listo, ya puede confirmar') });
-  if (a === 'marcar') {
-    const f = g.lugares - g.personas.length;
-    modal(`<h2>¿Quién va?</h2><p class="sub">Para cuando alguien te confirma o cancela por teléfono. Funciona aunque haya pasado la fecha.</p><div class="marcas">${g.personas.map(p => `<label class="check"><input type="checkbox" data-v="${p.id}"${p.asiste ? ' checked' : ''}><span>${esc(p.nombre)}</span></label>`).join('')}</div>${f > 0 ? `<label>${g.personas.length ? 'Agregar a otra persona' : 'Nombres de quienes van'} <small>(opcional)</small></label>${Array.from({ length: f }, (_, k) => `<input data-w maxlength="120" autocomplete="off" aria-label="Nombre ${k + 1}" placeholder="Nombre">`).join('')}` : ''}<p class="hint">Si no marcas a nadie, queda como “No asistirá” y sus lugares se liberan.</p><div class="acts"><button class="btn" data-cerrar>Cancelar</button><button class="btn pri" data-ok>Guardar</button></div>`,
-      async () => { const m = $('mbox'); await api('iv2_marcar', { p_id: g.id, p_van: [...m.querySelectorAll('[data-v]:checked')].map(x => x.dataset.v), p_nuevos: [...m.querySelectorAll('[data-w]')].map(x => x.value.trim()).filter(Boolean) }); await cargar(); toast('Respuesta guardada') });
-  }
   if (a === 'quitar') modal(`<h2>¿Borrar a ${esc(g.nombre)}?</h2><p class="sub">Su enlace dejará de funcionar${g.respondido_at ? ' y se perderá su confirmación' : ''}. No se puede deshacer.</p><div class="acts"><button class="btn" data-cerrar>Cancelar</button><button class="btn rojo" data-ok>Borrar</button></div>`, async () => { await api('iv2_quitar', { p_id: g.id }); await cargar(); toast('Invitación borrada') });
   if (a === 'editar') {
     const f = formulario(g);
-    modal('<h2>Editar invitación</h2><div id="mForm"></div><div class="acts"><button class="btn" data-cerrar>Cancelar</button><button class="btn pri" data-ok>Guardar</button></div>', async () => { await f.guardar(); await cargar(); toast('Cambios guardados') });
+    modal('<h2>Editar invitación</h2><div id="mForm"></div><div class="acts"><button class="btn" data-cerrar>Cancelar</button><button class="btn pri" data-ok>Guardar</button></div>', async () => { await f.guardarTodo(); await cargar(); toast('Cambios guardados') });
     f.montar($('mForm'));
   }
 };
@@ -178,7 +179,7 @@ function formulario(g) {
     o.host.innerHTML = `<p class="lbl" id="${px}Q">¿A quién invitas?</p><div class="tipos" role="group" aria-labelledby="${px}Q">${Object.keys(TX).map(k => `<button type="button" data-tipo="${k}" aria-pressed="${k === d.tipo}">${TX[k][0]}</button>`).join('')}</div>
       ${titulo() ? `<label for="${px}T">${t[1]}</label><input id="${px}T" data-c="titulo" maxlength="110" placeholder="${t[2]}" value="${esc(d.titulo)}" autocomplete="off"><p class="hint">${t[3]}</p>` : ''}
       ${pareja ? '' : `<p class="lbl">${titulo() ? '¿Cuántos lugares les das?' : '¿Cuántos lugares le das?'}</p><div class="paso"><button type="button" data-l="-1" aria-label="Menos lugares">−</button><output data-o>${d.lugares}</output><button type="button" data-l="1" aria-label="Más lugares">+</button></div>${titulo() ? '' : '<p class="hint">1 si va sin acompañante. 2 o más si puede llevar a alguien.</p>'}`}
-      <p class="lbl">${pareja ? 'Los dos nombres' : titulo() ? '¿Quiénes son?' : 'Nombre del invitado'}</p><div data-nombres></div><p class="hint" data-ay></p>
+      <p class="lbl">${g ? 'Personas' : pareja ? 'Los dos nombres' : titulo() ? '¿Quiénes son?' : 'Nombre del invitado'}</p><div data-nombres></div><p class="hint" data-ay></p>
       <label for="${px}W">WhatsApp <small>(opcional)</small></label><input id="${px}W" data-c="tel" inputmode="tel" placeholder="809 555 1234" value="${esc(d.tel)}" autocomplete="off">
       ${g ? '' : `<div data-rondas></div>`}<div data-ojo></div><div class="previa" data-previa></div>`;
     nombres(); o.rondas();
@@ -186,8 +187,9 @@ function formulario(g) {
   function nombres() {
     const d = o.d, n = d.tipo === 'pareja' ? 2 : Math.max(d.lugares, d.per.length);
     while (d.per.length < n) d.per.push({ nombre: '' });
-    q('[data-nombres]').innerHTML = d.per.map((p, k) => `<input data-n="${k}" maxlength="120" autocomplete="off" aria-label="Nombre ${k + 1}" placeholder="${d.tipo === 'pareja' ? ['Ej. Ana', 'Ej. Luis'][k] : d.tipo === 'persona' ? (k ? 'Acompañante' + (d.per.length > 2 ? ' ' + k : '') + ' (opcional)' : 'Ej. Dra. Bencosme') : 'Persona ' + (k + 1)}" value="${esc(p.nombre)}">`).join('');
-    q('[data-ay]').textContent = d.tipo === 'pareja' || (d.tipo === 'persona' && d.lugares === 1) ? '' : d.tipo === 'persona' ? 'Si no sabes el nombre del acompañante, déjalo vacío y el invitado lo escribe al confirmar.' : 'Si te falta algún nombre, déjalo vacío y ellos lo completan al confirmar.';
+    const va = (p, k) => g ? `<span class="vn" role="group" aria-label="¿Va la persona ${k + 1}?"><button type="button" data-va="${k},1" aria-pressed="${p.asiste === true}">Va</button><button type="button" data-va="${k},0" aria-pressed="${p.asiste === false}">No va</button></span>` : '';
+    q('[data-nombres]').innerHTML = d.per.map((p, k) => `<div class="${g ? 'conva' : ''}"><input data-n="${k}" maxlength="120" autocomplete="off" aria-label="Nombre ${k + 1}" placeholder="${d.tipo === 'pareja' ? ['Ej. Ana', 'Ej. Luis'][k] : d.tipo === 'persona' ? (k ? 'Acompañante' + (d.per.length > 2 ? ' ' + k : '') + ' (opcional)' : 'Ej. Dra. Bencosme') : 'Persona ' + (k + 1)}" value="${esc(p.nombre)}">${va(p, k)}</div>`).join('');
+    q('[data-ay]').textContent = g ? (g.respondido_at ? 'Si alguien te avisa que cambió de planes, márcalo aquí.' : 'Marca Va o No va solo si te avisaron por teléfono. Si no, déjalo así y ellos confirman en su enlace.') : d.tipo === 'pareja' || (d.tipo === 'persona' && d.lugares === 1) ? '' : d.tipo === 'persona' ? 'Si no sabes el nombre del acompañante, déjalo vacío y el invitado lo escribe al confirmar.' : 'Si te falta algún nombre, déjalo vacío y ellos lo completan al confirmar.';
     previa();
   }
   function previa() {
@@ -211,6 +213,8 @@ function formulario(g) {
       const t = e.target.closest('[data-tipo]'), l = e.target.closest('[data-l]');
       if (t && t.dataset.tipo !== o.d.tipo) { const antes = o.d.tipo; o.d.tipo = t.dataset.tipo; if (o.d.tipo === 'pareja') o.d.lugares = 2; else if (!titulo() && !g) o.d.lugares = Math.max(1, llenos().length); else if (titulo() && o.d.lugares < 2) o.d.lugares = 2; o.d.per = llenos(); dibujar(); h.querySelector(`[data-tipo="${o.d.tipo}"]`).focus() }
       if (e.target.closest('[data-separar]')) { const [x, y] = partes(juntos()); Object.assign(o.d, { tipo: 'pareja', lugares: 2, per: [{ nombre: x }, { nombre: y }] }); dibujar() }
+      const w = e.target.closest('[data-va]');
+      if (w) { const [k, v] = w.dataset.va.split(',').map(Number); o.d.per[k].asiste = !!v; o.tocado = true; w.parentNode.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b === w)) }
       if (l) { o.d.lugares = Math.min(50, Math.max(min(), o.d.lugares + +l.dataset.l)); const v = o.d.per.filter(p => p.nombre.trim()); if (+l.dataset.l < 0) o.d.per = v; nombres() }
     };
   };
@@ -223,6 +227,14 @@ function formulario(g) {
       if (confirm(`${e.message.slice(9)} ya está en tu lista. ¿Es otra persona y quieres guardarla de todos modos?`)) return o.guardar(true);
       throw new Error('No se guardó: ' + e.message.slice(9) + ' ya está en tu lista.');
     }
+  };
+  /* guarda los datos y, si se tocó Va / No va, también la respuesta */
+  o.guardarTodo = async () => {
+    const L = llenos();
+    if (o.tocado && L.some(p => p.asiste == null)) throw new Error(`Marca Va o No va a ${L.find(p => p.asiste == null).nombre.trim()} también`);
+    await o.guardar(); if (!o.tocado) return;
+    const antes = new Set(g.personas.map(p => p.id)), ahora = (await api('iv2_panel')).invitados.find(x => x.id === g.id).personas, nuevas = ahora.filter(p => !antes.has(p.id));
+    await api('iv2_marcar', { p_id: g.id, p_van: L.map(p => p.id ? p : { ...nuevas.shift(), asiste: p.asiste }).filter(p => p.asiste).map(p => p.id) });
   };
   o.limpiar = () => { const r = o.d.ronda, t = o.d.tipo; o.d = vacio(); o.d.ronda = r; o.d.tipo = t; if (t !== 'persona') o.d.lugares = 2; dibujar() };
   return o;
