@@ -1,7 +1,10 @@
 /* Invitavale v2 · mismos colores y letras del panel anterior */
-:root{color-scheme:light dark;
+:root{--bg:#fff;--sf:#f6f3f7;--sf2:#e9e2ec;--ink:#1d1824;--mut:#655e70;--line:#e2dbe6;
+--pri:#8c2f5f;--pri-ink:#fff;--si:#177a50;--no:#bb352b;--vio:#96620a;--nada:#6f687a}
+/* iPhone y navegadores viejos se quedan con los colores claros */
+@supports (color:light-dark(#fff,#000)){:root{color-scheme:light dark;
 --bg:light-dark(#fff,#15121b);--sf:light-dark(#f6f3f7,#1f1a27);--sf2:light-dark(#e9e2ec,#2f273a);--ink:light-dark(#1d1824,#f3eef6);--mut:light-dark(#655e70,#a79fb2);--line:light-dark(#e2dbe6,#372f43);
---pri:light-dark(#8c2f5f,#e48ab5);--pri-ink:light-dark(#fff,#1a0f16);--si:light-dark(#177a50,#4cc68f);--no:light-dark(#bb352b,#f07a70);--vio:light-dark(#96620a,#f0b74a);--nada:light-dark(#6f687a,#a199ad)}
+--pri:light-dark(#8c2f5f,#e48ab5);--pri-ink:light-dark(#fff,#1a0f16);--si:light-dark(#177a50,#4cc68f);--no:light-dark(#bb352b,#f07a70);--vio:light-dark(#96620a,#f0b74a);--nada:light-dark(#6f687a,#a199ad)}}
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
 main{max-width:1120px;margin:0 auto;padding:clamp(20px,4vw,44px) 16px 90px}
@@ -24,6 +27,8 @@ input[type=checkbox]{width:22px;height:22px;min-height:0;margin:0;flex:none;acce
 .barra{display:flex;gap:2px;height:14px;border-radius:99px;overflow:hidden;background:var(--sf2);margin:16px 0 14px}.barra i{background:var(--c);transition:width .5s}
 .cifras{display:flex;flex-wrap:wrap;gap:8px 22px;font-size:15px}.cifras span{display:inline-flex;gap:8px;align-items:center}.pt{width:10px;height:10px;border-radius:50%;background:var(--c);flex:none}
 .c-si{--c:var(--si)}.c-no{--c:var(--no)}.c-vio{--c:var(--vio)}.c-nada{--c:var(--nada)}.c-tarde{--c:var(--no)}.c-libre{--c:var(--sf2)}
+.ojo{margin-top:10px;padding:10px 14px;border-radius:12px;border:1px solid var(--vio);font-size:15px}.ojo .link{display:block}
+.marcas{display:grid;gap:8px;margin-top:14px}.marcas label.check{margin:0;padding:12px 14px;border:1px solid var(--line);border-radius:12px;align-items:center}
 .aviso{padding:14px 16px;border-radius:14px;margin-bottom:22px;background:color-mix(in srgb,var(--vio) 11%,var(--bg));border:1px solid color-mix(in srgb,var(--vio) 38%,transparent)}.aviso p{color:var(--mut);margin-top:2px}.aviso .acts{margin-top:12px}
 .rondas{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px;margin:14px 0 30px}
 .ronda{border:1px solid var(--line);border-radius:16px;padding:14px 16px}.ronda .link{margin-top:6px}.ronda.pasada{background:var(--sf)}
@@ -31,7 +36,7 @@ input[type=checkbox]{width:22px;height:22px;min-height:0;margin:0;flex:none;acce
 .cols{display:grid;grid-template-columns:minmax(0,380px) minmax(0,1fr);gap:36px;align-items:start}
 .tarjeta{border:1px solid var(--line);border-radius:20px;padding:clamp(18px,3vw,26px)}
 .tipos{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px;border:0;padding:0}
-.tipos button{min-height:50px;border:1px solid var(--line);border-radius:12px;background:var(--bg);font-weight:600;font-size:15px;cursor:pointer}.tipos button[aria-pressed=true]{border-color:var(--pri);background:color-mix(in srgb,var(--pri) 10%,var(--bg));color:var(--pri);box-shadow:inset 0 0 0 1px var(--pri)}
+.tipos button{min-height:50px;border:1px solid var(--line);border-radius:12px;background:var(--bg);font-weight:600;font-size:15px;cursor:pointer}.tipos button[aria-pressed=true]{border-color:var(--pri);background:var(--sf);background:color-mix(in srgb,var(--pri) 10%,var(--bg));color:var(--pri);box-shadow:inset 0 0 0 1px var(--pri)}
 .paso{display:flex;align-items:center;gap:8px;margin-top:8px}.paso button{width:50px;height:50px;border-radius:12px;border:1px solid var(--line);background:var(--bg);font-size:23px;cursor:pointer}.paso button:disabled{opacity:.4}.paso output{min-width:54px;text-align:center;font-size:23px;font-weight:700;font-variant-numeric:tabular-nums}
 .previa{margin-top:20px;padding:14px 16px;border-radius:14px;background:var(--sf);font-size:15px}.previa b{display:block;font-size:17px;overflow-wrap:anywhere}
 .listo{margin-top:16px;padding:16px;border-radius:14px;border:1px solid color-mix(in srgb,var(--si) 40%,transparent);background:color-mix(in srgb,var(--si) 9%,var(--bg))}.listo code{display:block;font-size:13px;color:var(--mut);overflow-wrap:anywhere;margin-top:4px}
@@ -42,7 +47,7 @@ ul.lista{list-style:none;margin:0;padding:0}.fila{padding:18px 0;border-top:1px 
 .fila blockquote{margin:10px 0 0;padding:10px 14px;border-radius:12px;background:var(--sf);font-size:15px;overflow-wrap:anywhere}
 .fila .acts{margin-top:12px;gap:7px}.fila .btn{min-height:44px;padding:0 11px;font-size:14px}.fila .btn.ico{width:44px;padding:0}
 .vacio{padding:36px 10px;text-align:center;color:var(--mut)}
-.modal{position:fixed;inset:0;z-index:50;background:rgb(10 6 14/.55);display:grid;place-items:center;padding:14px}.modal>div{width:min(480px,100%);max-height:92dvh;overflow:auto;background:var(--bg);border-radius:20px;padding:22px}.modal .acts{justify-content:flex-end}
+.modal{position:fixed;inset:0;z-index:50;background:rgb(10 6 14/.55);display:grid;place-items:center;padding:14px}.modal>div{width:min(480px,100%);max-height:92vh;max-height:92dvh;overflow:auto;background:var(--bg);border-radius:20px;padding:22px}.modal .acts{justify-content:flex-end}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:60;width:max-content;max-width:calc(100vw - 32px);padding:12px 20px;border-radius:20px;background:var(--ink);color:var(--bg);font-weight:600;font-size:15px;text-align:center;opacity:0;visibility:hidden;transition:opacity .25s}.toast.on{opacity:1;visibility:visible}
 .evs{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:12px;margin-top:16px}.evs .tarjeta .acts .btn{min-height:44px;padding:0 14px;font-size:14px}
 .rev{margin-top:10px;font-size:15px;display:grid;gap:4px}.rev span::before{content:"✓ ";color:var(--si);font-weight:700}.rev span.mal{color:var(--no)}.rev span.mal::before{content:"✕ ";color:var(--no)}

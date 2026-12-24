@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex">
 <title>Tus invitados · Invitavale</title>
 <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/panel.css?v=1">
+<link rel="stylesheet" href="assets/panel.css?v=2">
 </head>
 <body>
 <main>
@@ -54,10 +54,10 @@
 </main>
 <div id="modal" class="modal" hidden><div role="dialog" aria-modal="true" id="mbox"></div></div>
 <div id="toast" class="toast" role="status"></div>
-<script src="assets/comun.js?v=1"></script>
+<script src="assets/comun.js?v=2"></script>
 <script>
 {
-const { $, esc, store, rpc, urlInv, lug, cup, dia, fechaHora, isoRD, hace, toast, copiar, modal, IC } = V2;
+const { $, esc, store, rpc, entrar, llave, urlInv, lug, cup, dia, fechaHora, isoRD, hace, toast, copiar, modal, IC } = V2;
 const S = { repo: new URLSearchParams(location.search).get('e'), pin: null, d: null, fil: 'todas', bus: '' };
 const VISTAS = ['vEntrar', 'vInicio', 'vPanel'];
 const show = v => { if (!$(v).hidden) return; VISTAS.forEach(x => $(x).hidden = x !== v); scrollTo(0, 0) };
@@ -69,7 +69,7 @@ const enlace = g => urlInv(S.d.evento.repo) + '?i=' + g.codigo;
 const plural = g => g.tipo !== 'persona' || g.personas.filter(p => p.origen === 'anfitrion').length > 1;
 function waDe(g) {
   const e = S.d.evento, t = (g.telefono || '').replace(/\D/g, ''), le = plural(g) ? 'los' : 'te', con = plural(g) ? 'con ustedes' : 'contigo', tu = plural(g) ? 'su' : 'tu';
-  const m = (e.tipo === 'boda' ? `Hola ${g.nombre}, con mucho cariño ${le} invitamos a nuestra boda. Será un honor compartir ${con} este día tan especial.` : `Hola ${g.nombre}, con mucho cariño ${le} invitamos a ${/xv|quince/i.test(e.titulo) ? '' : 'los XV años de '}${e.titulo}.`) + ` Aquí está ${tu} invitación:\n${enlace(g)}`;
+  const m = (e.tipo === 'boda' ? `Hola ${g.nombre}, con mucho cariño ${le} invitamos a nuestra boda. Será un honor compartir ${con} este día tan especial.` : `Hola ${g.nombre}, con mucho cariño ${le} invitamos a los XV años de ${e.titulo.replace(/^\s*(mis\s+)?(xv|quince|15)(\s+años)?(\s+de)?\s+/i, '')}.`) + ` Aquí está ${tu} invitación:\n${enlace(g)}`;
   return `https://wa.me/${t.length === 10 ? '1' + t : t}?text=${encodeURIComponent(m)}`;
 }
 
@@ -77,7 +77,7 @@ async function cargar() {
   S.d = await api('iv2_panel');
   if (S.d.evento.cupos == null || !S.d.rondas.length) { pintarInicio(); show('vInicio') } else { pintar(); show('vPanel') }
 }
-const refrescar = async () => { try { await cargar() } catch (e) { toast(e.message) } };
+const refrescar = async () => { try { await cargar() } catch (e) { if (/sesión/.test(e.message)) { show('vEntrar'); $('eErr').textContent = e.message } } };
 
 function pintarInicio() {
   const e = S.d.evento; $('iEv').textContent = e.titulo; $('iFec').min = e.hoy; $('iFec').max = isoRD(e.fecha_evento); if (e.cupos) $('iCup').value = e.cupos;
@@ -107,19 +107,22 @@ function pintar() {
   sel.innerHTML = op.map(([v, t]) => `<option value="${v}">${esc(t)}</option>`).join(''); sel.value = S.fil; if (!sel.value) sel.value = S.fil = 'todas';
   lista();
 }
-const norm = s => (s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+const norm = s => (s || '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ');
+/* acompañantes que escribió el invitado y que ya están en otra invitación */
+const repetidos = g => g.personas.filter(p => p.origen === 'invitado' && p.asiste && S.d.invitados.some(o => o.id !== g.id && o.personas.some(x => x.asiste !== false && norm(x.nombre) === norm(p.nombre)))).map(p => p.nombre);
 function lista() {
   const R = S.d.rondas, b = norm(S.bus.trim());
   const I = S.d.invitados.filter(g => (S.fil === 'todas' || (S.fil.startsWith('r:') ? g.ronda_id === S.fil.slice(2) : est(g) === S.fil)) && (!b || norm([g.nombre, g.telefono, ...g.personas.map(p => p.nombre)].join(' ')).includes(b)));
   $('lTit').textContent = `Invitaciones (${I.length})`;
   $('lista').innerHTML = I.length ? I.map(g => {
     const s = est(g), r = R.find(x => x.id === g.ronda_id), faltan = g.lugares - g.personas.length, titulo = g.tipo === 'familia' || g.tipo === 'grupo';
-    const det = s === 'si' ? `Van ${van(g).length} de ${g.lugares} · ${hace(g.respondido_at)}` : s === 'no' ? `Respondió ${hace(g.respondido_at)}` : s === 'vio' ? `La abrió ${hace(g.ultima_vista)}` : '';
+    const det = s === 'si' ? `Van ${van(g).length} de ${g.lugares} · ${g.marcado ? 'lo marcaste tú ' : ''}${hace(g.respondido_at)}` : s === 'no' ? `${g.marcado ? 'Lo marcaste tú' : 'Respondió'} ${hace(g.respondido_at)}` : s === 'vio' ? `La abrió ${hace(g.ultima_vista)}` : '';
     const gente = titulo || g.personas.length > 1 || (s === 'si' && g.lugares > 1) ? g.personas.map(p => `<span class="c-${p.asiste ? 'si' : p.asiste === false ? 'no' : 'nada'}">${esc(p.nombre)}${p.origen === 'invitado' ? ' (acompañante)' : ''}</span>`).join('') : '';
+    const al = g.personas.filter(p => p.asiste && p.alergia), dob = repetidos(g);
     return `<li class="fila" data-id="${g.id}"><div class="t"><b>${esc(g.nombre)}</b><span class="est c-${s}"><i class="pt"></i>${EST[s]}</span></div>
       <p class="m">${lug(g.lugares)}${R.length > 1 ? ' · Ronda ' + r.numero : ''} · ${g.vencida ? 'cerró' : 'hasta'} el ${esc(dia(g.limite))}${g.extra && g.extra > r.fecha_limite ? ' (más tiempo)' : ''}</p>
-      ${det ? `<p class="m">${det}</p>` : ''}${gente || (faltan > 0 && !g.respondido_at) ? `<div class="gente">${gente}${faltan > 0 && !g.respondido_at ? `<span>${faltan} por completar</span>` : ''}</div>` : ''}${g.mensaje ? `<blockquote>${esc(g.mensaje)}</blockquote>` : ''}
-      <div class="acts"><a class="btn" href="${esc(waDe(g))}" target="_blank" rel="noopener">${IC.wa}Enviar</a><button class="btn" data-a="copiar">${IC.copiar}Copiar</button>${g.vencida ? `<button class="btn" data-a="tiempo">${IC.reloj}Dar más tiempo</button>` : ''}
+      ${det ? `<p class="m">${det}</p>` : ''}${gente || (faltan > 0 && !g.respondido_at) ? `<div class="gente">${gente}${faltan > 0 && !g.respondido_at ? `<span>${faltan} por completar</span>` : ''}</div>` : ''}${al.length ? `<p class="m"><b>Alergias o dieta:</b> ${al.map(p => esc(p.nombre) + ': ' + esc(p.alergia)).join(' · ')}</p>` : ''}${dob.length ? `<div class="ojo">${esc(dob.join(' y '))} también ${dob.length > 1 ? 'tienen' : 'tiene'} otra invitación. Revisa si ${dob.length > 1 ? 'están' : 'está'} contando dos veces.</div>` : ''}${g.mensaje ? `<blockquote>${esc(g.mensaje)}</blockquote>` : ''}
+      <div class="acts"><a class="btn" href="${esc(waDe(g))}" target="_blank" rel="noopener">${IC.wa}Enviar</a><button class="btn" data-a="copiar">${IC.copiar}Copiar</button><button class="btn" data-a="marcar">Marcar quién va</button>${g.vencida && isoRD(S.d.evento.fecha_evento) >= S.d.evento.hoy ? `<button class="btn" data-a="tiempo">${IC.reloj}Dar más tiempo</button>` : ''}
       <button class="btn ico" data-a="editar" aria-label="Editar ${esc(g.nombre)}">${IC.editar}</button><a class="btn ico" href="${esc(enlace(g))}&prev=1" target="_blank" rel="noopener" aria-label="Ver la invitación de ${esc(g.nombre)}">${IC.ver}</a><button class="btn ico" data-a="quitar" aria-label="Borrar ${esc(g.nombre)}">${IC.quitar}</button></div></li>`;
   }).join('') : `<li class="vacio">${S.d.invitados.length ? 'Nadie coincide con esa búsqueda.' : 'Todavía no hay invitaciones. Crea la primera con el formulario.'}</li>`;
 }
@@ -139,6 +142,11 @@ $('lista').onclick = ev => {
   const b = ev.target.closest('[data-a]'); if (!b) return; const g = S.d.invitados.find(x => x.id === b.closest('.fila').dataset.id), a = b.dataset.a;
   if (a === 'copiar') copiar(enlace(g));
   if (a === 'tiempo') pideFecha(`Más tiempo para ${esc(g.nombre)}`, 'Solo cambia para esta invitación y su enlace es el mismo: avísale que ya puede confirmar.', '', async f => { await api('iv2_tiempo', { p_id: g.id, p_fecha: f }); toast('Listo, ya puede confirmar') });
+  if (a === 'marcar') {
+    const f = g.lugares - g.personas.length;
+    modal(`<h2>¿Quién va?</h2><p class="sub">Para cuando alguien te confirma o cancela por teléfono. Funciona aunque haya pasado la fecha.</p><div class="marcas">${g.personas.map(p => `<label class="check"><input type="checkbox" data-v="${p.id}"${p.asiste ? ' checked' : ''}><span>${esc(p.nombre)}</span></label>`).join('')}</div>${f > 0 ? `<label>${g.personas.length ? 'Agregar a otra persona' : 'Nombres de quienes van'} <small>(opcional)</small></label>${Array.from({ length: f }, (_, k) => `<input data-w maxlength="120" autocomplete="off" aria-label="Nombre ${k + 1}" placeholder="Nombre">`).join('')}` : ''}<p class="hint">Si no marcas a nadie, queda como “No asistirá” y sus lugares se liberan.</p><div class="acts"><button class="btn" data-cerrar>Cancelar</button><button class="btn pri" data-ok>Guardar</button></div>`,
+      async () => { const m = $('mbox'); await api('iv2_marcar', { p_id: g.id, p_van: [...m.querySelectorAll('[data-v]:checked')].map(x => x.dataset.v), p_nuevos: [...m.querySelectorAll('[data-w]')].map(x => x.value.trim()).filter(Boolean) }); await cargar(); toast('Respuesta guardada') });
+  }
   if (a === 'quitar') modal(`<h2>¿Borrar a ${esc(g.nombre)}?</h2><p class="sub">Su enlace dejará de funcionar${g.respondido_at ? ' y se perderá su confirmación' : ''}. No se puede deshacer.</p><div class="acts"><button class="btn" data-cerrar>Cancelar</button><button class="btn rojo" data-ok>Borrar</button></div>`, async () => { await api('iv2_quitar', { p_id: g.id }); await cargar(); toast('Invitación borrada') });
   if (a === 'editar') {
     const f = formulario(g);
@@ -154,6 +162,8 @@ function formulario(g) {
   const px = g ? 'm' : 'f', q = s => o.host.querySelector(s);
   const titulo = () => o.d.tipo === 'familia' || o.d.tipo === 'grupo';
   const llenos = () => o.d.per.filter(p => p.nombre.trim());
+  const partes = n => n.split(/\s+(?:y|e|&|\+)\s+|\s*[,&+]\s*/i).map(x => x.trim()).filter(Boolean);
+  const juntos = () => (llenos().find(p => partes(p.nombre).length > 1) || {}).nombre;
   const min = () => o.d.tipo === 'pareja' ? 2 : Math.max(1, llenos().length);
   const TX = {
     persona: ['Una persona'], pareja: ['Pareja'],
@@ -170,7 +180,7 @@ function formulario(g) {
       ${pareja ? '' : `<p class="lbl">${titulo() ? '¿Cuántos lugares les das?' : '¿Cuántos lugares le das?'}</p><div class="paso"><button type="button" data-l="-1" aria-label="Menos lugares">−</button><output data-o>${d.lugares}</output><button type="button" data-l="1" aria-label="Más lugares">+</button></div>${titulo() ? '' : '<p class="hint">1 si va sin acompañante. 2 o más si puede llevar a alguien.</p>'}`}
       <p class="lbl">${pareja ? 'Los dos nombres' : titulo() ? '¿Quiénes son?' : 'Nombre del invitado'}</p><div data-nombres></div><p class="hint" data-ay></p>
       <label for="${px}W">WhatsApp <small>(opcional)</small></label><input id="${px}W" data-c="tel" inputmode="tel" placeholder="809 555 1234" value="${esc(d.tel)}" autocomplete="off">
-      ${g ? '' : `<div data-rondas></div>`}<div class="previa" data-previa></div>`;
+      ${g ? '' : `<div data-rondas></div>`}<div data-ojo></div><div class="previa" data-previa></div>`;
     nombres(); o.rondas();
   }
   function nombres() {
@@ -185,6 +195,8 @@ function formulario(g) {
     const out = q('[data-o]'); if (out) { out.textContent = d.lugares; q('[data-l="-1"]').disabled = d.lugares <= min(); q('[data-l="1"]').disabled = d.lugares >= 50 }
     const nom = d.tipo === 'familia' ? nomFam() : d.tipo === 'grupo' ? d.titulo.trim() : n.join(' y ');
     const r = S.d.rondas.find(x => x.id === d.ronda), lim = g ? g.limite : r && r.fecha_limite;
+    const j = juntos();
+    q('[data-ojo]').innerHTML = j ? `<div class="ojo">“${esc(j)}” parece más de una persona. Escribe un nombre en cada espacio para que el conteo salga bien.${d.tipo === 'persona' && partes(j).length === 2 ? '<button type="button" class="link" data-separar>Cambiar a pareja</button>' : ''}</div>` : '';
     q('[data-previa]').innerHTML = `<b>${esc(nom || 'Así saldrá el nombre')}</b>${lug(l)}${n.length && (titulo() || f > 0) ? ' · ' + esc(titulo() ? n.join(', ') : '') + (f > 0 ? (titulo() ? ' y ' : '') + f + ' por completar' : '') : f > 0 && titulo() ? ` · ${f} por completar` : ''}${lim ? `<br>Confirmar hasta el ${esc(dia(lim))}` : ''}`;
   }
   o.rondas = () => {
@@ -198,11 +210,13 @@ function formulario(g) {
     h.onclick = e => {
       const t = e.target.closest('[data-tipo]'), l = e.target.closest('[data-l]');
       if (t && t.dataset.tipo !== o.d.tipo) { const antes = o.d.tipo; o.d.tipo = t.dataset.tipo; if (o.d.tipo === 'pareja') o.d.lugares = 2; else if (!titulo() && !g) o.d.lugares = Math.max(1, llenos().length); else if (titulo() && o.d.lugares < 2) o.d.lugares = 2; o.d.per = llenos(); dibujar(); h.querySelector(`[data-tipo="${o.d.tipo}"]`).focus() }
+      if (e.target.closest('[data-separar]')) { const [x, y] = partes(juntos()); Object.assign(o.d, { tipo: 'pareja', lugares: 2, per: [{ nombre: x }, { nombre: y }] }); dibujar() }
       if (l) { o.d.lugares = Math.min(50, Math.max(min(), o.d.lugares + +l.dataset.l)); const v = o.d.per.filter(p => p.nombre.trim()); if (+l.dataset.l < 0) o.d.per = v; nombres() }
     };
   };
   o.guardar = async (rep = false) => {
-    const d = o.d;
+    const d = o.d, j = juntos();
+    if (j && !rep && !confirm(`“${j}” parece más de una persona, pero contará como 1. ¿Guardarlo así?`)) throw new Error('No se guardó. Escribe un nombre en cada espacio.');
     try { return await api('iv2_invitado', { p_id: o.id, p_ronda: d.ronda, p_tipo: d.tipo, p_titulo: titulo() ? d.titulo : null, p_lugares: d.tipo === 'pareja' ? 2 : d.lugares, p_telefono: d.tel, p_personas: llenos().map(p => ({ id: p.id || null, nombre: p.nombre.trim() })), p_repetido: rep }) }
     catch (e) {
       if (!e.message.startsWith('REPETIDO|')) throw e;
@@ -230,7 +244,7 @@ $('pXls').onclick = async () => {
   try {
     if (!window.ExcelJS) await new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js'; s.onload = ok; s.onerror = () => no(new Error('No se pudo preparar el Excel. Revisa tu internet.')); document.head.append(s) });
     const wb = new ExcelJS.Workbook(), hoja = (n, cols, filas) => { const w = wb.addWorksheet(n, { views: [{ state: 'frozen', ySplit: 1 }] }); w.columns = cols.map(([header, width]) => ({ header, width })); w.getRow(1).font = { bold: true, color: { argb: 'FFFFFFFF' } }; w.getRow(1).eachCell(c => c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF8C2F5F' } }); filas.forEach(f => w.addRow(f)); w.eachRow(r => r.alignment = { vertical: 'top', wrapText: true }) };
-    hoja('Asistentes', [['Persona', 34], ['Invitación', 34]], I.flatMap(g => g.respondido_at ? van(g).map(p => [p.nombre, g.nombre]) : []));
+    hoja('Asistentes', [['Persona', 34], ['Invitación', 34], ...(e.alergias ? [['Alergias o dieta', 40]] : [])], I.flatMap(g => g.respondido_at ? van(g).map(p => [p.nombre, g.nombre, ...(e.alergias ? [p.alergia || ''] : [])]) : []));
     hoja('Invitaciones', [['Invitación', 34], ['Lugares', 10], ['Estado', 24], ['Van', 8], ['Personas', 50], ['Ronda', 8], ['Confirmar hasta', 18], ['WhatsApp', 16], ['Mensaje', 44], ['Enlace', 56]],
       I.map(g => [g.nombre, g.lugares, EST[est(g)], g.respondido_at ? van(g).length : '', g.personas.map(p => p.nombre + (p.asiste ? ' (va)' : p.asiste === false ? ' (no va)' : '')).join(', '), R.find(r => r.id === g.ronda_id).numero, dia(g.limite), g.telefono || '', g.mensaje || '', enlace(g)]));
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([await wb.xlsx.writeBuffer()])); a.download = 'Invitados - ' + e.titulo.replace(/[\\/:*?"<>|]/g, '') + '.xlsx'; a.click();
@@ -239,14 +253,14 @@ $('pXls').onclick = async () => {
 
 /* ---------- entrar ---------- */
 $('eForm').onsubmit = async e => {
-  e.preventDefault(); const b = $('eForm').querySelector('button'); b.disabled = true; $('eErr').textContent = ''; S.pin = $('ePin').value.trim();
-  try { await cargar(); store.set('iv2-pin:' + S.repo, S.pin) } catch (x) { $('eErr').textContent = x.message } b.disabled = false;
+  e.preventDefault(); const b = $('eForm').querySelector('button'); b.disabled = true; $('eErr').textContent = ''; 
+  try { S.pin = await entrar(S.repo, $('ePin').value.trim()); $('ePin').value = ''; await cargar(); } catch (x) { $('eErr').textContent = x.message } b.disabled = false;
 };
 setInterval(() => { if (!document.hidden && !$('vPanel').hidden && $('modal').hidden) refrescar() }, 45000);
 (async () => {
   if (!S.repo) { $('eSub').textContent = 'Enlace incompleto. Abre el enlace completo que te envió Invitavale.'; $('eForm').hidden = true; return show('vEntrar') }
-  S.pin = store.get('iv2-pin:' + S.repo) || store.get('iv2-admin');
-  if (S.pin) try { return await cargar() } catch (e) { if (/PIN/.test(e.message)) store.del('iv2-pin:' + S.repo); else $('eErr').textContent = e.message }
+  store.del('iv2-pin:' + S.repo); store.del('iv2-admin');
+  for (const k of [llave(S.repo), llave()]) { if (!(S.pin = store.get(k))) continue; try { return await cargar() } catch (e) { if (/sesión/.test(e.message)) store.del(k); else { $('eErr').textContent = e.message; break } } }
   show('vEntrar'); $('ePin').focus();
 })();
 }

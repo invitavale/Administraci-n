@@ -20,7 +20,7 @@
   var q = new URLSearchParams(location.search);
   var COD = (q.get('i') || '').trim().toLowerCase();
   var REPO = decodeURIComponent(location.pathname.split('/')[1] || '');
-  var g = null, caja = null, ejemplo = false, aviso = false, plan = null;
+  var g = null, caja = null, ejemplo = false, aviso = false, plan = null, nota = '';
 
   function rpc(fn, args) {
     return fetch(SB_URL + '/rest/v1/rpc/' + fn, { method: 'POST', headers: { apikey: SB_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(args) })
@@ -54,7 +54,7 @@
       '#iv-confirmar :focus-visible{outline:2px solid var(--iv-acento);outline-offset:2px}' +
       '#iv-confirmar .iv-nota{color:var(--iv-suave);font-size:.88em;margin:.6rem 0 0}' +
       '#iv-confirmar .iv-caja{padding:1.1rem 1rem;border-radius:var(--iv-radio);border:1px solid var(--iv-borde);background:var(--iv-fondo);margin-bottom:.9rem}#iv-confirmar .iv-caja p:last-child{margin:0}' +
-      '#iv-confirmar .iv-ok{width:3.4rem;height:3.4rem;border-radius:50%;margin:0 auto .6rem;display:grid;place-items:center;background:var(--iv-acento);color:var(--iv-sobre);font-size:1.5rem}' +
+      '#iv-confirmar [hidden]{display:none!important}#iv-confirmar .iv-lista input[type=text]:not([hidden]){margin-top:-.15rem}#iv-confirmar .iv-et{display:block;text-align:left;font-size:.9em;margin:0 0 .5rem}#iv-confirmar .iv-et input{margin-top:.25rem!important}#iv-confirmar .iv-al{margin-top:.9rem;text-align:left}#iv-confirmar .iv-al .iv-persona{margin-bottom:.7rem}' +
       '#iv-confirmar .iv-err{color:#b3261e;font-size:.92em;min-height:1.3em;margin:.6rem 0 0}' +
       '#iv-confirmar .iv-ej{display:inline-block;margin-bottom:.8rem;padding:.25rem .8rem;border-radius:999px;border:1px dashed var(--iv-borde);color:var(--iv-suave);font-size:.82em}';
     document.head.insertBefore(s, document.head.firstChild);
@@ -86,7 +86,7 @@
     }
     if (aviso) {
       var si = g.personas.some(function (p) { return p.asiste });
-      caja.innerHTML = tag + '<div class="iv-ok" aria-hidden="true">✓</div><p class="iv-h" role="status">' + esc(si ? txt('gracias', '¡Gracias por confirmar!') : txt('gracias-no', 'Gracias por avisarnos')) + '</p>' +
+      caja.innerHTML = tag + '<p class="iv-h" role="status">' + esc(si ? txt('gracias', '¡Gracias por confirmar!') : txt('gracias-no', 'Gracias por avisarnos')) + '</p>' +
         '<p class="iv-sub">' + esc(si ? respuesta() : txt('extrano', 'Les vamos a extrañar.')) + '</p>' +
         '<button type="button" class="iv-btn iv-alt" data-x="cambiar">Cambiar mi respuesta</button><p class="iv-nota">Puedes cambiarla hasta el ' + esc(fecha(g.limite)) + '.</p>';
       return;
@@ -97,16 +97,45 @@
       h += '<label class="iv-persona"><input type="checkbox" data-p="' + esc(p.id) + '"' + (g.respondio && !p.asiste ? '' : ' checked') + '><span>' + esc(p.nombre) + '</span></label>';
     });
     for (var k = 0; k < libres; k++) {
+      var pu = puestos[k] && puestos[k].asiste ? puestos[k].nombre : '';
+      // con nombres del anfitrión, cada lugar que sobra es una casilla: así nadie lo deja vacío sin darse cuenta
+      if (fijos.length) h += '<label class="iv-persona"><input type="checkbox" data-s="' + k + '"' + (pu ? ' checked' : '') + '><span>' + (g.tipo === 'persona' ? (k ? 'Llevaré otro acompañante' : 'Llevaré un acompañante') : (k ? 'También irá otra persona más' : 'También irá otra persona')) + '</span></label>';
       var et = fijos.length ? (g.tipo === 'persona' ? 'Nombre del acompañante' : 'Nombre de otra persona') + (libres > 1 ? ' ' + (k + 1) : '') : 'Nombre de la persona ' + (k + 1);
-      h += '<input type="text" data-n maxlength="120" autocomplete="off" aria-label="' + et + '" placeholder="' + et + '" value="' + esc(puestos[k] ? puestos[k].nombre : '') + '">';
+      h += '<input type="text" data-n="' + k + '" maxlength="120" autocomplete="off" aria-label="' + et + '" placeholder="' + et + '" value="' + esc(pu) + '"' + (fijos.length && !pu ? ' hidden' : '') + '>';
     }
-    caja.innerHTML = tag + '<p class="iv-sub">Hemos reservado ' + lug(g.lugares) + ' ' + para() + '. Confirma antes de que termine el ' + esc(fecha(g.limite)) + '.</p>' +
+    caja.innerHTML = tag + (nota ? '<div class="iv-caja" role="status"><p>' + esc(nota) + '</p></div>' : '') + '<p class="iv-sub">Hemos reservado ' + lug(g.lugares) + ' ' + para() + '. Confirma antes de que termine el ' + esc(fecha(g.limite)) + '.</p>' +
       (g.respondio ? '<div class="iv-caja"><p>' + esc(respuesta()) + '</p></div>' : '') +
       '<p class="iv-h">' + (uno ? '¿Nos acompañas?' : '¿Quiénes asistirán?') + '</p><div class="iv-lista">' + h + '</div>' +
-      (libres ? '<p class="iv-nota">' + (fijos.length ? (g.tipo === 'persona' ? 'Si no llevas acompañante, deja el espacio vacío.' : 'Pueden completar los nombres que faltan o dejarlos vacíos.') : 'Escribe el nombre de cada persona que asistirá.') + '</p>' : '') +
+      (libres && !fijos.length ? '<p class="iv-nota">Escribe el nombre de cada persona que asistirá. Solo contamos los nombres que escribas.</p>' : '') +
+      (plan.evento && plan.evento.alergias ? '<div class="iv-al"><label class="iv-persona"><input type="checkbox" data-al' + (g.personas.some(function (p) { return p.asiste && p.alergia }) ? ' checked' : '') + '><span>Alguien tiene alergias o una dieta especial (opcional)</span></label><div data-als></div></div>' : '') +
       '<textarea data-f="msg" maxlength="500" aria-label="Mensaje" placeholder="' + esc(txt('placeholder', 'Déjales un mensaje (opcional)')) + '">' + esc(g.mensaje || '') + '</textarea>' +
       '<button type="button" class="iv-btn" data-x="si">Confirmar asistencia</button>' +
       '<button type="button" class="iv-btn iv-alt" data-x="no">' + (uno ? 'No podré asistir' : 'Ninguno podrá asistir') + '</button><p class="iv-err" role="alert"></p>';
+    alergias();
+  }
+
+  /* quiénes van según lo marcado ahora mismo: k = id de la persona o "n0", "n1"... para los que se escriben */
+  function yendo() {
+    var l = [];
+    caja.querySelectorAll('[data-p]:checked').forEach(function (i) { l.push({ k: i.getAttribute('data-p'), n: i.parentNode.textContent.trim() }) });
+    caja.querySelectorAll('[data-n]:not([hidden])').forEach(function (i) { if (i.value.trim()) l.push({ k: 'n' + i.getAttribute('data-n'), n: i.value.trim(), nuevo: true }) });
+    return l;
+  }
+  var escrito = {};
+  function alergias() {
+    var z = caja.querySelector('[data-als]'); if (!z) return;
+    z.querySelectorAll('[data-a]').forEach(function (i) { escrito[i.getAttribute('data-a')] = i.value });
+    if (!caja.querySelector('[data-al]').checked) { z.innerHTML = ''; return }
+    var l = yendo(), pn = g.personas.filter(function (p) { return p.origen === 'invitado' });
+    z.innerHTML = l.length ? l.map(function (p) {
+      var v = escrito[p.k]; if (v == null) { var o = p.nuevo ? pn[+p.k.slice(1)] : g.personas.filter(function (y) { return y.id === p.k })[0]; v = o && o.alergia || '' }
+      return '<label class="iv-et">' + esc(p.n) + '<input type="text" data-a="' + esc(p.k) + '" maxlength="200" autocomplete="off" placeholder="Ej. maní, mariscos, vegetariano" value="' + esc(v) + '"></label>';
+    }).join('') : '<p class="iv-nota">Primero marca quiénes asistirán.</p>';
+  }
+  function cambio(e) {
+    var s = e.target.getAttribute('data-s');
+    if (s != null) { var i = caja.querySelector('[data-n="' + s + '"]'); i.hidden = !e.target.checked; if (e.target.checked) i.focus(); else i.value = '' }
+    if (!e.target.hasAttribute('data-a') && !e.target.matches('textarea')) alergias();
   }
 
   function clic(e) {
@@ -116,20 +145,29 @@
     var err = caja.querySelector('.iv-err'), van = [], nuevos = []; err.textContent = '';
     if (x === 'si') {
       caja.querySelectorAll('[data-p]:checked').forEach(function (i) { van.push(i.getAttribute('data-p')) });
-      caja.querySelectorAll('[data-n]').forEach(function (i) { if (i.value.trim()) nuevos.push(i.value.trim()) });
+      var falta = Array.prototype.filter.call(caja.querySelectorAll('[data-s]:checked'), function (i) { return !caja.querySelector('[data-n="' + i.getAttribute('data-s') + '"]').value.trim() })[0];
+      if (falta) { err.textContent = 'Escribe el nombre de tu acompañante, o quita la marca si irá una persona menos.'; caja.querySelector('[data-n="' + falta.getAttribute('data-s') + '"]').focus(); return }
+      alergias(); var con = {}, conN = [];
+      caja.querySelectorAll('[data-a]').forEach(function (i) { con[i.getAttribute('data-a')] = i.value.trim() });
+      yendo().forEach(function (p) { if (p.nuevo) { nuevos.push(p.n); conN.push(con[p.k] || '') } });
       if (!van.length && !nuevos.length) { err.textContent = caja.querySelector('[data-p]') ? 'Marca al menos una persona, o toca “' + caja.querySelector('[data-x=no]').textContent + '”.' : 'Escribe al menos un nombre.'; return }
     }
     var msg = caja.querySelector('[data-f=msg]').value.trim() || null, bs = caja.querySelectorAll('button');
     bs.forEach(function (y) { y.disabled = true });
     var p = ejemplo ? Promise.resolve({ invitado: Object.assign({}, g, { respondio: true, mensaje: msg, personas: g.personas.filter(function (y) { return y.origen === 'anfitrion' })
-        .map(function (y) { return Object.assign({}, y, { asiste: van.indexOf(y.id) > -1 }) }).concat(nuevos.map(function (n, k) { return { id: 'n' + k, nombre: n, origen: 'invitado', asiste: true } })) }) })
-      : rpc('iv2_confirmar', { p_repo: REPO, p_codigo: COD, p_van: van, p_nuevos: nuevos, p_mensaje: msg });
+        .map(function (y) { return Object.assign({}, y, { asiste: van.indexOf(y.id) > -1, alergia: (con || {})[y.id] }) }).concat(nuevos.map(function (n, k) { return { id: 'n' + k, nombre: n, origen: 'invitado', asiste: true, alergia: conN[k] } })) }) })
+      : rpc('iv2_confirmar', { p_repo: REPO, p_codigo: COD, p_van: van, p_nuevos: nuevos, p_mensaje: msg, p_version: g.version, p_alergias: con || {}, p_alergias_nuevos: conN || [] });
     p.then(function (r) {
-      g = r.invitado; plan.invitado = g; aviso = true; pintar();
+      g = r.invitado; nota = ''; escrito = {}; aviso = true; pintar();
       caja.scrollIntoView({ block: 'center', behavior: 'smooth' });
       emit('invitavale:respondido', { asiste: x === 'si' });
     }).catch(function (m) {
       bs.forEach(function (y) { y.disabled = false });
+      if (m.message.indexOf('CAMBIO|') === 0) return rpc('iv2_abrir', { p_repo: REPO, p_codigo: COD }).then(function (r) {
+        g = r.invitado; if (!g) return location.reload();
+        nota = g.respondio ? 'Alguien de esta invitación ya respondió. Esto es lo que quedó guardado: revísalo y confirma de nuevo solo si quieres cambiarlo.' : 'Los anfitriones cambiaron esta invitación. Revisa cómo quedó y confirma.';
+        escrito = {}; rellenar(); pintar(); caja.scrollIntoView({ block: 'start', behavior: 'smooth' });
+      }).catch(function (x) { err.textContent = x.message });
       // si la fecha venció con la página abierta, se muestra el aviso completo
       if (/tiempo para confirmar/i.test(m.message)) { g.vencida = true; pintar() } else err.textContent = m.message;
     });
@@ -137,18 +175,18 @@
 
   function iniciar() {
     caja = document.getElementById('iv-confirmar');
-    if (caja) { css(); caja.addEventListener('click', clic); caja.innerHTML = '<p class="iv-sub">Cargando…</p>' }
+    if (caja) { css(); caja.addEventListener('click', clic); caja.addEventListener('change', cambio); caja.innerHTML = '<p class="iv-sub">Cargando…</p>' }
     return rpc('iv2_abrir', { p_repo: REPO, p_codigo: COD || '' }).then(function (d) {
       plan = d; g = d.invitado;
       if (g) { if (!q.has('prev')) rpc('iv2_vista', { p_repo: REPO, p_codigo: COD }).catch(function () {}) }
-      else if (!COD && (!d.evento || d.evento.plantilla)) {
+      else if (!COD && d.evento && d.evento.plantilla) {
         ejemplo = true;
         var f = new Date(Date.now() + 15 * 864e5);
         g = { tipo: 'familia', nombre: 'Familia Pérez', lugares: 4, vencida: false, respondio: false, limite: f.getFullYear() + '-' + ('0' + (f.getMonth() + 1)).slice(-2) + '-' + ('0' + f.getDate()).slice(-2),
           personas: ['Juan Pérez', 'María Gómez', 'Luis Pérez'].map(function (n, k) { return { id: 'e' + k, nombre: n, origen: 'anfitrion', asiste: null } }) };
       }
       rellenar();
-      if (caja) { if (g) pintar(); else if (COD) mensaje('Este enlace no es válido', 'Puede que esté incompleto. Pídeles a los anfitriones que te lo envíen otra vez.'); else mensaje('Confirma con tu enlace personal', 'Abre la invitación desde el enlace que te enviaron los anfitriones para confirmar.') }
+      if (caja) { if (g) pintar(); else if (!d.evento) mensaje('La confirmación todavía no está disponible', 'Vuelve a abrir la invitación más tarde o escríbeles a los anfitriones.'); else if (COD) mensaje('Este enlace no es válido', 'Puede que esté incompleto. Pídeles a los anfitriones que te lo envíen otra vez.'); else mensaje('Confirma con tu enlace personal', 'Abre la invitación desde el enlace que te enviaron los anfitriones para confirmar.') }
       emit('invitavale:listo', ejemplo ? null : g);
       return ejemplo ? null : g;
     }).catch(function (e) {
