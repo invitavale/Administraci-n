@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Administrador · Invitavale</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/panel.css?v=1">
+</head>
+<body>
+<main>
+  <section id="vEntrar" class="entrar" hidden><p class="marca">Invitavale</p><h1>Tu panel</h1><p class="sub">Es el mismo PIN de administrador del panel anterior.</p>
+    <form id="eForm"><label for="ePin">PIN de administrador</label><input id="ePin" type="password" autocomplete="current-password" required><p class="err" id="eErr" role="alert"></p><div class="acts"><button class="btn pri ancho">Entrar</button></div></form></section>
+  <section id="vPanel" hidden>
+    <header class="cab"><div><p class="marca">Bodas y XV años</p><h1>Eventos</h1></div><div class="acts"><button class="btn pri" id="nuevo">Nuevo evento</button><a class="btn" href="../admin.html">Panel anterior</a></div></header>
+    <div class="evs" id="evs"></div>
+  </section>
+</main>
+<div id="modal" class="modal" hidden><div role="dialog" aria-modal="true" id="mbox"></div></div>
+<div id="toast" class="toast" role="status"></div>
+<script src="assets/comun.js?v=1"></script>
+<script>
+{
+const { $, esc, store, rpc, BASE, urlInv, urlPanel, fechaHora, toast, copiar, modal, cerrar } = V2;
+let pin = null, E = [], repos = null;
+const show = v => ['vEntrar', 'vPanel'].forEach(x => $(x).hidden = x !== v);
+async function cargar() {
+  E = await rpc('iv2_adm_eventos', { p_admin: pin });
+  $('evs').innerHTML = E.length ? E.map((e, k) => `<article class="tarjeta"><p class="marca">${e.tipo === 'xv' ? 'XV años' : 'Boda'}${e.plantilla ? ' · plantilla de muestra' : ''}</p><h2>${esc(e.titulo)}</h2><p class="hint">${esc(fechaHora(e.fecha_evento))}${e.lugar ? ' · ' + esc(e.lugar) : ''}</p>
+    <p style="margin-top:10px">${e.cupos ? `<b>${e.confirmados}</b> de ${e.cupos} cupos confirmados · ${e.invitaciones} ${e.invitaciones === 1 ? 'invitación' : 'invitaciones'}` : 'El cliente todavía no pone sus cupos ni la fecha'}</p>
+    <div class="rev" data-rev="${k}"></div>
+    <div class="acts"><a class="btn pri" href="./?e=${encodeURIComponent(e.repo)}">Abrir lista</a><button class="btn" data-a="copiar" data-k="${k}">Copiar panel del cliente</button><button class="btn" data-a="editar" data-k="${k}">Editar</button><button class="btn rojo" data-a="borrar" data-k="${k}">Borrar</button></div></article>`).join('') : '<p class="vacio">Todavía no hay eventos. Crea el primero.</p>';
+  E.forEach(async (e, k) => { const r = await revisar(e.repo), d = document.querySelector(`[data-rev="${k}"]`); if (d && r) d.innerHTML = r });
+}
+/* El panel vive en el mismo dominio que las invitaciones: puede abrir la página y ver si está publicada y conectada */
+async function revisar(repo) {
+  if (location.origin + '/' !== BASE && !window.IV2_PRUEBA) return '';
+  try {
+    const r = await fetch('/' + encodeURIComponent(repo) + '/', { cache: 'no-store' });
+    if (!r.ok) return '<span class="mal">La invitación no está publicada en GitHub Pages</span>';
+    const h = await r.text();
+    return '<span>Invitación publicada</span>' + (h.includes('/v2/assets/invitacion.js') ? (h.includes('id="iv-confirmar"') ? '<span>Conectada a este panel</span>' : '<span class="mal">Conectada, pero le falta la confirmación</span>') : h.includes('invitavale-rsvp.js') ? '<span class="mal">Está conectada al panel anterior</span>' : '<span class="mal">Falta conectarla a este panel</span>');
+  } catch (e) { return '' }
+}
+async function traerRepos() {
+  if (repos) return repos; const l = [];
+  try { for (let p = 1; p < 9; p++) { const r = await fetch(`https://api.github.com/users/invitavale/repos?per_page=100&sort=pushed&page=${p}`); if (!r.ok) throw 0; const d = await r.json(); l.push(...d); if (d.length < 100) break } } catch (e) { if (!l.length) return null }
+  return repos = l.filter(r => r.name !== 'Administraci-n' && !/github\.io$/i.test(r.name)).map(r => r.name);
+}
+const nuevoPin = () => String(crypto.getRandomValues(new Uint32Array(1))[0] % 900000 + 100000);
+const aRD = s => { const p = Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Santo_Domingo', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date(s)).map(x => [x.type, x.value])); return `${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}` };
+async function form(e) {
+  const l = e ? [] : await traerRepos(), usados = E.map(x => x.repo.toLowerCase());
+  modal(`<h2>${e ? 'Editar evento' : 'Nuevo evento'}</h2>
+    ${e ? `<p class="hint">${esc(urlInv(e.repo))}</p>` : `<label for="mR">Repositorio de GitHub</label><input id="mR" list="mL" placeholder="Escribe para buscar" autocomplete="off" autocapitalize="off" spellcheck="false"><datalist id="mL">${(l || []).filter(n => !usados.includes(n.toLowerCase())).map(n => `<option value="${esc(n)}">`).join('')}</datalist><p class="hint" id="mU">${l ? 'Elige el nombre de la lista. De ahí sale el enlace de la invitación.' : 'GitHub no respondió. Escribe el nombre exacto del repositorio.'}</p><div class="rev" id="mV"></div>`}
+    <label for="mT">Tipo</label><select id="mT"><option value="boda">Boda</option><option value="xv">XV años</option></select>
+    <label for="mN">Nombres</label><input id="mN" maxlength="120" placeholder="Ej. Ana & Luis" value="${esc(e ? e.titulo : '')}">
+    <label for="mF">Fecha y hora</label><input id="mF" type="datetime-local" value="${e ? aRD(e.fecha_evento) : ''}">
+    <label for="mG">Lugar <small>(opcional)</small></label><input id="mG" value="${esc(e ? e.lugar || '' : '')}">
+    <label for="mP">PIN del cliente</label><input id="mP" value="${e ? '' : nuevoPin()}" placeholder="${e ? 'Déjalo vacío para no cambiarlo' : ''}" autocomplete="off">
+    <label class="check"><input type="checkbox" id="mM"${e && e.plantilla ? ' checked' : ''}><span>Es una plantilla de muestra<br><small>Sin enlace personal, enseña una confirmación de ejemplo que no guarda nada.</small></span></label>
+    <div class="acts"><button class="btn" data-cerrar>Cancelar</button><button class="btn pri" data-ok>${e ? 'Guardar' : 'Crear evento'}</button></div>`, async () => {
+    let repo = e ? e.repo : $('mR').value.trim().replace(/^https?:\/\/(github\.com\/invitavale|invitavale\.com)\//i, '').replace(/\/.*$/, '');
+    if (!repo) throw new Error('Elige el repositorio de la invitación');
+    if (!e && l) { const x = l.find(n => n.toLowerCase() === repo.toLowerCase()); if (!x) throw new Error(`No encuentro “${repo}” en tu GitHub. Revisa mayúsculas y guiones`); repo = x }
+    if (!$('mF').value) throw new Error('Pon la fecha y la hora del evento');
+    const p = $('mP').value.trim(), tit = $('mN').value.trim();
+    await rpc('iv2_adm_guardar', { p_admin: pin, p_nuevo: !e, p_repo: repo, p_tipo: $('mT').value, p_titulo: tit, p_fecha: $('mF').value + ':00-04:00', p_lugar: $('mG').value, p_pin: p, p_plantilla: $('mM').checked });
+    await cargar();
+    if (!p) return toast('Cambios guardados');
+    const m = `Hola, este es el panel de invitados de ${tit}:\n${urlPanel(repo)}\nTu PIN: ${p}`;
+    modal(`<h2>${e ? 'PIN cambiado' : 'Evento creado'}</h2><p class="sub">Guarda el PIN: después no se puede volver a ver, solo cambiar.</p><div class="previa"><b>PIN: ${esc(p)}</b>${esc(urlPanel(repo))}</div><div class="acts"><button class="btn" data-cerrar>Cerrar</button><button class="btn" id="mC">Copiar mensaje</button><a class="btn wa" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(m)}">Enviar al cliente</a></div>`);
+    $('mC').onclick = () => copiar(m, 'Mensaje copiado'); return false;
+  });
+  if (e) $('mT').value = e.tipo; else {
+    $('mR').onchange = async () => { const n = $('mR').value.trim(); if (!n) return; $('mU').textContent = urlInv(n); if (/^(xv|quince)|xv/i.test(n) && !/boda/i.test(n)) $('mT').value = 'xv'; $('mV').innerHTML = await revisar(n) || '' };
+  }
+}
+$('nuevo').onclick = async () => { $('nuevo').disabled = true; await form(null); $('nuevo').disabled = false };
+$('evs').onclick = ev => {
+  const b = ev.target.closest('[data-a]'); if (!b) return; const e = E[+b.dataset.k];
+  if (b.dataset.a === 'copiar') copiar(urlPanel(e.repo), 'Enlace del panel copiado');
+  if (b.dataset.a === 'editar') form(e);
+  if (b.dataset.a === 'borrar') modal(`<h2>¿Borrar ${esc(e.titulo)}?</h2><p class="sub">Se borran sus ${e.invitaciones} invitaciones y todas las confirmaciones. Los enlaces dejan de funcionar y no se puede deshacer.</p><label for="mB">Escribe BORRAR para continuar</label><input id="mB" autocomplete="off"><div class="acts"><button class="btn" data-cerrar>Cancelar</button><button class="btn rojo" data-ok>Borrar evento</button></div>`, async () => { if ($('mB').value.trim().toUpperCase() !== 'BORRAR') throw new Error('Escribe BORRAR para continuar'); await rpc('iv2_adm_borrar', { p_admin: pin, p_repo: e.repo }); await cargar(); toast('Evento borrado') });
+};
+$('eForm').onsubmit = async e => { e.preventDefault(); const b = $('eForm').querySelector('button'); b.disabled = true; $('eErr').textContent = ''; pin = $('ePin').value.trim(); try { await cargar(); store.set('iv2-admin', pin); show('vPanel') } catch (x) { $('eErr').textContent = x.message } b.disabled = false };
+(async () => { pin = store.get('iv2-admin') || store.get('iv-admin'); if (pin) try { await cargar(); store.set('iv2-admin', pin); return show('vPanel') } catch (e) { store.del('iv2-admin') } show('vEntrar'); $('ePin').focus() })();
+}
+</script>
+</body>
+</html>
