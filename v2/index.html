@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex">
 <title>Tus invitados · Invitavale</title>
 <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/panel.css?v=3">
+<link rel="stylesheet" href="assets/panel.css?v=4">
 </head>
 <body>
 <main>
@@ -115,17 +115,20 @@ function lista() {
   const I = S.d.invitados.filter(g => (S.fil === 'todas' || (S.fil.startsWith('r:') ? g.ronda_id === S.fil.slice(2) : est(g) === S.fil)) && (!b || norm([g.nombre, g.telefono, ...g.personas.map(p => p.nombre)].join(' ')).includes(b)));
   $('lTit').textContent = `Invitaciones (${I.length})`;
   $('lista').innerHTML = I.length ? I.map(g => {
-    const s = est(g), faltan = g.lugares - g.personas.length, dob = repetidos(g), ab = S.abiertas.has(g.id), r = R.find(x => x.id === g.ronda_id);
+    const s = est(g), faltan = g.lugares - g.personas.length, al = g.personas.filter(p => p.asiste && p.alergia), dob = repetidos(g), ab = S.abiertas.has(g.id), r = R.find(x => x.id === g.ronda_id);
     const le = plural(g) ? 'les' : 'le', abierto = isoRD(S.d.evento.fecha_evento) >= S.d.evento.hoy, wa = t => `<a class="btn${s === 'nada' || s === 'vio' ? ' wa' : ''}" href="${esc(waDe(g, s === 'vio'))}" target="_blank" rel="noopener">${IC.wa}${t}</a>`;
-    const tiempo = c => g.vencida && abierto ? `<button class="btn ${c}" data-a="tiempo">${IC.reloj}Dar más tiempo</button>` : '';
+    const tiempo = c => g.vencida && abierto ? `<button class="btn ${c}" data-a="tiempo">Dar más tiempo</button>` : '';
     // arriba, lo más útil según cómo va la invitación
-    const uno = s === 'nada' ? wa('Enviar por WhatsApp') : s === 'vio' ? wa(`Recordar${le} por WhatsApp`) : tiempo(s === 'tarde' ? 'pri' : '');
-    const gente = g.personas.map(p => `<li><span>${esc(p.nombre)}${p.origen === 'invitado' ? '<small>Acompañante</small>' : ''}${p.asiste && p.alergia ? `<small>Alergia o dieta: ${esc(p.alergia)}</small>` : ''}</span>${g.respondido_at ? `<b class="c-${p.asiste ? 'si' : p.asiste === false ? 'no' : 'nada'}">${p.asiste ? 'Va' : p.asiste === false ? 'No va' : 'Sin responder'}</b>` : ''}</li>`).join('');
+    const uno = s === 'nada' ? wa('Enviar') : s === 'vio' ? wa(`Recordar${le}`) : tiempo(s === 'tarde' ? 'pri' : '');
+    // quiénes van y quiénes no, en una línea cada uno
+    const nom = f => g.personas.filter(f).map(p => esc(p.nombre)).join(', '), lin = (t, n, c = '') => n ? `<p><b${c ? ` class="${c}"` : ''}>${t}</b> ${n}</p>` : '';
+    const falta = faltan > 0 && !g.respondido_at ? (faltan === 1 ? 'falta 1 nombre' : `faltan ${faltan} nombres`) : '', todos = nom(() => true);
+    const gente = g.respondido_at ? lin('Van:', nom(p => p.asiste), 'c-si') + lin('No van:', nom(p => p.asiste === false), 'c-no') + lin('Sin responder:', nom(p => p.asiste == null)) + lin('Alergias:', al.map(p => `${esc(p.nombre)} (${esc(p.alergia)})`).join(', '))
+      : g.lugares > 1 ? `<p>${todos}${todos && falta ? ' y ' : ''}${falta}</p>` : '';
     return `<li class="fila" data-id="${g.id}"><button class="t" data-abrir aria-expanded="${ab}"><b>${esc(g.nombre)}</b><span class="est c-${s}"><i class="pt"></i>${EST[s]}${s === 'si' && g.lugares > 1 ? ` ${van(g).length} de ${g.lugares}` : ''}</span></button>${dob.length ? OJO(dob) : ''}
-      <div class="det"${ab ? '' : ' hidden'}><p class="m">${lug(g.lugares)}. ${g.vencida ? 'Cerró el' : (plural(g) ? 'Pueden' : 'Puede') + ' confirmar hasta el'} ${esc(dia(g.limite))}${g.extra && g.extra > r.fecha_limite ? ', con más tiempo' : ''}.${g.respondido_at ? ` ${g.marcado ? 'Lo marcaste tú' : 'Respondió'} ${hace(g.respondido_at)}.` : s === 'vio' ? ` La abrió ${hace(g.ultima_vista)}.` : ''}</p>
-      <ul class="quien">${gente}${faltan > 0 && !g.respondido_at ? `<li class="pend">${faltan === 1 ? 'Falta 1 nombre' : `Faltan ${faltan} nombres`}. ${plural(g) ? 'Ellos lo escriben' : 'Lo escribe'} al confirmar.</li>` : ''}</ul>
-      ${g.mensaje ? `<blockquote><small>Su mensaje</small>${esc(g.mensaje)}</blockquote>` : ''}
-      <div class="ops">${uno ? `<div class="uno">${uno}</div>` : ''}<button class="btn" data-a="editar">Editar</button><button class="btn" data-a="copiar">Copiar enlace</button></div><button class="borrar" data-a="quitar">Borrar invitación</button></div></li>`;
+      <div class="det"${ab ? '' : ' hidden'}>${gente}${g.mensaje ? `<p>“${esc(g.mensaje)}”</p>` : ''}
+      <p class="m">${lug(g.lugares)}, ${g.vencida ? 'cerró' : 'hasta'} el ${esc(dia(g.limite))}${g.extra && g.extra > r.fecha_limite ? ' (más tiempo)' : ''}${g.respondido_at ? `. ${g.marcado ? 'Lo marcaste tú' : 'Respondió'} ${hace(g.respondido_at)}` : s === 'vio' ? `. La abrió ${hace(g.ultima_vista)}` : ''}</p>
+      <div class="ops">${uno}<button class="btn" data-a="editar">Editar</button><button class="btn" data-a="copiar">Copiar</button></div></div></li>`;
   }).join('') : `<li class="vacio">${S.d.invitados.length ? 'Nadie coincide con esa búsqueda.' : 'Todavía no hay invitaciones. Crea la primera con el formulario.'}</li>`;
 }
 $('lBus').oninput = e => { S.bus = e.target.value; lista() };
@@ -140,6 +143,7 @@ $('vPanel').addEventListener('click', ev => {
 });
 $('rCup').onclick = () => modal(`<h2>Total de cupos</h2><label for="mC">¿Cuántas personas caben?</label><input id="mC" type="number" inputmode="numeric" min="1" max="2000" value="${S.d.evento.cupos}"><p class="hint">Ahora hay ${cup(S.d.evento.ocupados)} ${S.d.evento.ocupados === 1 ? 'ocupado' : 'ocupados'}.</p><div class="acts"><button class="btn" data-cerrar>Cancelar</button><button class="btn pri" data-ok>Guardar</button></div>`, async () => { await api('iv2_cupos', { p_cupos: +$('mC').value || null }); await cargar() });
 
+const borrar = g => modal(`<h2>¿Borrar a ${esc(g.nombre)}?</h2><p class="sub">Su enlace dejará de funcionar${g.respondido_at ? ' y se perderá su confirmación' : ''}. No se puede deshacer.</p><div class="acts"><button class="btn" data-cerrar>Cancelar</button><button class="btn rojo" data-ok>Borrar</button></div>`, async () => { await api('iv2_quitar', { p_id: g.id }); await cargar(); toast('Invitación borrada') });
 const verForm = si => { $('cajaF').classList.toggle('ver', si); $('abrirF').setAttribute('aria-expanded', si); $('abrirF').textContent = si ? 'Cerrar' : 'Nueva invitación'; $('abrirF').classList.toggle('pri', !si) };
 $('abrirF').onclick = () => verForm(!$('cajaF').classList.contains('ver'));
 $('lista').onclick = ev => {
@@ -148,11 +152,10 @@ $('lista').onclick = ev => {
   const b = ev.target.closest('[data-a]'); if (!b) return; const g = S.d.invitados.find(x => x.id === b.closest('.fila').dataset.id), a = b.dataset.a;
   if (a === 'copiar') copiar(enlace(g));
   if (a === 'tiempo') pideFecha(`Más tiempo para ${esc(g.nombre)}`, 'Solo cambia para esta invitación y su enlace es el mismo: avísale que ya puede confirmar.', '', async f => { await api('iv2_tiempo', { p_id: g.id, p_fecha: f }); toast('Listo, ya puede confirmar') });
-  if (a === 'quitar') modal(`<h2>¿Borrar a ${esc(g.nombre)}?</h2><p class="sub">Su enlace dejará de funcionar${g.respondido_at ? ' y se perderá su confirmación' : ''}. No se puede deshacer.</p><div class="acts"><button class="btn" data-cerrar>Cancelar</button><button class="btn rojo" data-ok>Borrar</button></div>`, async () => { await api('iv2_quitar', { p_id: g.id }); await cargar(); toast('Invitación borrada') });
   if (a === 'editar') {
     const f = formulario(g);
-    modal('<h2>Editar invitación</h2><div id="mForm"></div><div class="acts"><button class="btn" data-cerrar>Cancelar</button><button class="btn pri" data-ok>Guardar</button></div>', async () => { await f.guardarTodo(); await cargar(); toast('Cambios guardados') });
-    f.montar($('mForm'));
+    modal('<h2>Editar invitación</h2><div id="mForm"></div><div class="acts"><button class="btn rojo" id="mBorrar">Borrar</button><button class="btn" data-cerrar>Cancelar</button><button class="btn pri" data-ok>Guardar</button></div>', async () => { await f.guardarTodo(); await cargar(); toast('Cambios guardados') });
+    f.montar($('mForm')); $('mBorrar').onclick = () => borrar(g);
   }
 };
 
@@ -167,8 +170,8 @@ function formulario(g) {
   const juntos = () => (llenos().find(p => partes(p.nombre).length > 1) || {}).nombre;
   const min = () => o.d.tipo === 'pareja' ? 2 : Math.max(1, llenos().length);
   const TX = {
-    persona: ['Una persona'], pareja: ['Pareja'],
-    familia: ['Familia', 'Apellido de la familia', 'Ej. Pérez Gómez', 'Escribe solo el apellido. En la invitación saldrá “Familia Pérez Gómez”. Es el título, no cuenta como persona.'],
+    persona: ['Persona'], pareja: ['Pareja'],
+    familia: ['Familia', 'Apellido de la familia', 'Ej. Pérez Gómez', 'Solo el apellido. Saldrá “Familia Pérez Gómez” y no cuenta como persona.'],
     grupo: ['Grupo', 'Nombre del grupo', 'Ej. Compañeros de la oficina', 'Así saldrá en la invitación. Es el título, no cuenta como persona.']
   };
   const nomFam = () => { const t = o.d.titulo.trim().replace(/^((la\s+)?(familia|fam\.?|flia\.?)\s+|los\s+)+/i, ''); return t ? 'Familia ' + t : '' };
@@ -177,11 +180,11 @@ function formulario(g) {
     // siempre queda un espacio para escribir el siguiente nombre
     d.per = pareja ? [0, 1].map(k => llenos()[k] || { nombre: '' }) : d.per.length ? d.per : [{ nombre: '' }];
     o.host.innerHTML = `<p class="lbl" id="${px}Q">¿A quién invitas?</p><div class="tipos" role="group" aria-labelledby="${px}Q">${Object.keys(TX).map(k => `<button type="button" data-tipo="${k}" aria-pressed="${k === d.tipo}">${TX[k][0]}</button>`).join('')}</div>
-      ${titulo() ? `<label for="${px}T">${t[1]}</label><input id="${px}T" data-c="titulo" maxlength="110" placeholder="${t[2]}" value="${esc(d.titulo)}" autocomplete="off"><p class="hint">${t[3]}</p>` : ''}
-      ${pareja ? '' : `<p class="lbl">${titulo() ? '¿Cuántos lugares les das?' : '¿Cuántos lugares le das?'}</p><div class="paso"><button type="button" data-l="-1" aria-label="Menos lugares">−</button><output data-o>${d.lugares}</output><button type="button" data-l="1" aria-label="Más lugares">+</button></div>${titulo() ? '' : '<p class="hint">1 si va sin acompañante. 2 o más si puede llevar a alguien.</p>'}`}
+      ${titulo() ? `<label for="${px}T">${t[1]}</label><input id="${px}T" data-c="titulo" maxlength="110" placeholder="${t[2]}" value="${esc(d.titulo)}" autocomplete="off">${g ? '' : `<p class="hint">${t[3]}</p>`}` : ''}
+      ${pareja ? '' : `<div class="paso"><span>${g ? 'Lugares' : titulo() ? '¿Cuántos lugares les das?' : '¿Cuántos lugares le das?'}</span><button type="button" data-l="-1" aria-label="Menos lugares">−</button><output data-o>${d.lugares}</output><button type="button" data-l="1" aria-label="Más lugares">+</button></div>${titulo() || g ? '' : '<p class="hint">1 si va sin acompañante. 2 o más si puede llevar a alguien.</p>'}`}
       <p class="lbl">${g ? 'Personas' : pareja ? 'Los dos nombres' : titulo() ? '¿Quiénes son?' : 'Nombre del invitado'}</p><div data-nombres></div><p class="hint" data-ay></p>
       <label for="${px}W">WhatsApp <small>(opcional)</small></label><input id="${px}W" data-c="tel" inputmode="tel" placeholder="809 555 1234" value="${esc(d.tel)}" autocomplete="off">
-      ${g ? '' : `<div data-rondas></div>`}<div data-ojo></div><div class="previa" data-previa></div>`;
+      ${g ? '' : `<div data-rondas></div>`}<div data-ojo></div><div class="previa" data-previa${g ? ' hidden' : ''}></div>`;
     nombres(); o.rondas();
   }
   function nombres() {
