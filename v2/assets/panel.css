@@ -71,3 +71,6 @@ ul.lista{list-style:none;margin:0;padding:0}.fila{padding:18px 0;border-top:1px 
 .mesa{border:1px solid var(--line);border-radius:16px;padding:15px 16px 4px;margin-top:12px}.mesa.sin{border-style:dashed}.mesa h3{margin:0;font-size:19px;overflow-wrap:anywhere}.mesa .m{color:var(--mut);font-size:15px;margin:0}
 .mesa ul{list-style:none;margin:8px 0 0;padding:0}.mesa li{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:11px 0;border-top:1px solid var(--line)}.mesa li>div{min-width:0}.mesa li b{display:block;overflow-wrap:anywhere}.mesa li p{margin:2px 0 0;color:var(--mut);font-size:15px;overflow-wrap:anywhere}.mesa .btn{flex:none;min-height:44px;padding:0 13px;font-size:14px}
 .yamesas{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px;max-height:210px;overflow:auto}.yamesas button{min-height:44px;padding:0 13px;border:1px solid var(--line);border-radius:12px;background:var(--bg);font-weight:600;font-size:15px;cursor:pointer}.yamesas small{font-weight:400;color:var(--mut)}
+
+/* acompañantes a la vista en la lista */
+.trae{display:inline-block;font-size:14px;font-weight:600;color:var(--mut);white-space:nowrap}

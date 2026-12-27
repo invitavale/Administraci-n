@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex">
 <title>Tus invitados · Invitavale</title>
 <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/panel.css?v=5">
+<link rel="stylesheet" href="assets/panel.css?v=6">
 </head>
 <body>
 <main>
@@ -126,6 +126,10 @@ const norm = s => (s || '').trim().toLowerCase().normalize('NFD').replace(/[\u03
 /* acompañantes que escribió el invitado y que ya están en otra invitación */
 const OJO = d => `<div class="ojo">${esc(d.join(' y '))} también ${d.length > 1 ? 'tienen' : 'tiene'} otra invitación. Revisa si ${d.length > 1 ? 'están' : 'está'} contando dos veces.</div>`;
 const repetidos = g => g.personas.filter(p => p.origen === 'invitado' && p.asiste && S.d.invitados.some(o => o.id !== g.id && o.personas.some(x => x.asiste !== false && norm(x.nombre) === norm(p.nombre)))).map(p => p.nombre);
+/* cuánta gente trae la invitación, para verlo sin abrirla: "+2 acompañantes" o "4 lugares" */
+const mas = (g, n) => n + (g.tipo === 'persona' ? (n === 1 ? ' acompañante' : ' acompañantes') : (n === 1 ? ' persona más' : ' personas más'));
+const trae = g => { if (AB() || g.tipo === 'pareja') return ''; const n = g.lugares - g.personas.filter(p => p.origen === 'anfitrion').length;
+  const t = g.tipo === 'persona' ? (n > 0 ? '+' + mas(g, n) : '') : g.lugares > 1 ? lug(g.lugares) : ''; return t ? ` <span class="trae">${t}</span>` : '' };
 function lista() {
   const R = S.d.rondas, b = norm(S.bus.trim());
   const I = S.d.invitados.filter(g => (S.fil === 'todas' || (S.fil.startsWith('r:') ? g.ronda_id === S.fil.slice(2) : est(g) === S.fil)) && (!b || norm([g.nombre, g.telefono, g.mesa && 'mesa ' + g.mesa, ...g.personas.map(p => p.nombre)].join(' ')).includes(b)));
@@ -141,10 +145,10 @@ function lista() {
     const uno = s === 'nada' ? wa('Enviar') : s === 'vio' ? wa(`Recordar${le}`) : tiempo(s === 'tarde' ? 'pri' : '');
     // quiénes van y quiénes no, en una línea cada uno
     const nom = f => g.personas.filter(f).map(p => esc(p.nombre)).join(', '), lin = (t, n, c = '') => n ? `<p><b${c ? ` class="${c}"` : ''}>${t}</b> ${n}</p>` : '';
-    const falta = faltan > 0 && !g.respondido_at ? (faltan === 1 ? 'falta 1 nombre' : `faltan ${faltan} nombres`) : '', todos = nom(() => true);
+    const falta = faltan > 0 && !g.respondido_at ? mas(g, faltan) : '', todos = nom(() => true);
     const gente = g.respondido_at ? lin('Van:', nom(p => p.asiste), 'c-si') + lin('No van:', nom(p => p.asiste === false), 'c-no') + lin('Sin responder:', nom(p => p.asiste == null)) + lin('Alergias:', al.map(p => `${esc(p.nombre)} (${esc(p.alergia)})`).join(', '))
-      : g.lugares > 1 ? `<p>${todos}${todos && falta ? ' y ' : ''}${falta}</p>` : '';
-    return `<li class="fila" data-id="${g.id}"><button class="t" data-abrir aria-expanded="${ab}"><b>${esc(g.nombre)}</b><span class="est c-${s}"><i class="pt"></i>${EST[s]}${s === 'si' && g.lugares > 1 ? AB() ? ` ${van(g).length} personas` : ` ${van(g).length} de ${g.lugares}` : ''}${g.mesa ? `<span class="enm">${esc(nMesa(g.mesa))}</span>` : ''}</span></button>${dob.length ? OJO(dob) : ''}
+      : g.lugares > 1 ? `<p>${todos}${todos && falta ? ' y ' : ''}${falta}</p>${falta ? `<p class="m">${faltan === 1 ? 'Su nombre se escribe' : 'Sus nombres se escriben'} al confirmar.</p>` : ''}` : '';
+    return `<li class="fila" data-id="${g.id}"><button class="t" data-abrir aria-expanded="${ab}"><b>${esc(g.nombre)}${trae(g)}</b><span class="est c-${s}"><i class="pt"></i>${EST[s]}${s === 'si' && g.lugares > 1 ? AB() ? ` ${van(g).length} personas` : ` ${van(g).length} de ${g.lugares}` : ''}${g.mesa ? `<span class="enm">${esc(nMesa(g.mesa))}</span>` : ''}</span></button>${dob.length ? OJO(dob) : ''}
       <div class="det"${ab ? '' : ' hidden'}>${gente}${g.mensaje ? `<p>“${esc(g.mensaje)}”</p>` : ''}
       <p class="m">${AB() ? (g.marcado ? 'Lo marcaste tú' : 'Respondió') + ' ' + hace(g.respondido_at) + '</p><p hidden>' : ''}${lug(g.lugares)}, ${g.vencida ? 'cerró' : 'hasta'} el ${esc(dia(g.limite))}${g.extra && g.extra > r.fecha_limite ? ' (más tiempo)' : ''}${g.respondido_at ? `. ${g.marcado ? 'Lo marcaste tú' : 'Respondió'} ${hace(g.respondido_at)}` : s === 'vio' ? `. La abrió ${hace(g.ultima_vista)}` : ''}</p>
       <div class="ops">${AB() ? '' : uno}<button class="btn" data-a="editar">Editar</button>${AB() ? '<button class="btn" data-a="borrar">Borrar</button>' : '<button class="btn" data-a="copiar">Copiar</button>'}</div></div></li>`;
@@ -165,8 +169,8 @@ function mesas(I) {
   const quien = g => {
     if (!sillas(g)) return '';
     const n = g.personas.filter(p => !g.respondido_at || p.asiste !== false).map(p => p.nombre), f = g.respondido_at ? 0 : g.lugares - n.length;
-    if (f > 0) n.push(f === 1 ? 'falta 1 nombre' : `faltan ${f} nombres`);
-    return n.length > 1 || n[0] !== g.nombre ? `<p>${esc(n.join(', '))}</p>` : '';
+    const m = f > 0 ? mas(g, f) : '';
+    return n.length > 1 || n[0] !== g.nombre || m ? `<p>${esc(n.join(', '))}${n.length && m ? ' y ' : ''}${m}</p>` : '';
   };
   const fila = g => { const s = est(g); return `<li><div><b>${esc(g.nombre)}</b><span class="est c-${s}"><i class="pt"></i>${EST[s]}</span>${quien(g)}</div><button class="btn" data-mesa="${g.id}" aria-label="${g.mesa ? 'Cambiar la mesa de' : 'Poner mesa a'} ${esc(g.nombre)}">${g.mesa ? 'Cambiar' : 'Poner mesa'}</button></li>` };
   const caja = (t, L, c = '') => { const n = suma(L, sillas), si = suma(L, g => est(g) === 'si' ? van(g).length : 0); return `<section class="mesa${c}"><h3>${esc(t)}</h3><p class="m">${per(n)}${n ? si === n ? (n === 1 ? ', confirmada' : ', todas confirmadas') : si ? `, ${si} ${si === 1 ? 'confirmada' : 'confirmadas'}` : ', sin confirmar' : ''}</p><ul>${L.map(fila).join('')}</ul></section>` };
@@ -319,7 +323,7 @@ $('pXls').onclick = async () => {
     else hoja('Invitaciones', [['Invitación', 34], ['Lugares', 10], ['Estado', 24], ['Van', 8], ['Mesa', 14], ['Personas', 50], ['Ronda', 8], ['Confirmar hasta', 18], ['WhatsApp', 16], ['Mensaje', 44], ['Enlace', 56]],
       I.map(g => [g.nombre, g.lugares, EST[est(g)], g.respondido_at ? van(g).length : '', g.mesa || '', g.personas.map(p => p.nombre + (p.asiste ? ' (va)' : p.asiste === false ? ' (no va)' : '')).join(', '), R.find(r => r.id === g.ronda_id).numero, dia(g.limite), g.telefono || '', g.mensaje || '', enlace(g)]));
     const M = porMesas(I); if (M.length) hoja('Por mesa', [['Mesa', 16], ['Persona', 34], ['Invitación', 34], ['Estado', 24]],
-      [...M, { mesa: 'Sin mesa', inv: I.filter(g => !g.mesa) }].flatMap(m => m.inv.filter(sillas).flatMap(g => { const n = g.personas.filter(p => !g.respondido_at || p.asiste !== false).map(p => p.nombre); while (n.length < sillas(g)) n.push('(falta el nombre)'); return n.map(x => [m.mesa, x, g.nombre, EST[est(g)]]) })));
+      [...M, { mesa: 'Sin mesa', inv: I.filter(g => !g.mesa) }].flatMap(m => m.inv.filter(sillas).flatMap(g => { const n = g.personas.filter(p => !g.respondido_at || p.asiste !== false).map(p => p.nombre); while (n.length < sillas(g)) n.push(g.tipo === 'persona' ? 'Acompañante de ' + g.nombre : '(nombre por confirmar)'); return n.map(x => [m.mesa, x, g.nombre, EST[est(g)]]) })));
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([await wb.xlsx.writeBuffer()])); a.download = 'Invitados - ' + e.titulo.replace(/[\\/:*?"<>|]/g, '') + '.xlsx'; a.click();
   } catch (x) { toast(x.message) }
 };
