@@ -4,6 +4,8 @@
  *   <span data-iv="nombre">querido invitado</span>       nombre del invitado, pareja, familia o grupo
  *   <span data-iv="lugares"></span>                      "3 lugares"
  *   <span data-iv="para"></span>                         "para ti" / "para ustedes"
+ *   <span data-iv="mesa"></span>                         "5" (solo si los anfitriones pusieron mesa)
+ *   <div data-iv-solo="mesa" hidden>…</div>              solo se ve si tiene mesa; si no existe, "Tu mesa: 5" sale solo debajo de los lugares
  *   <span data-iv="limite"></span>                       "10 de enero"
  *   <div data-iv-solo="personal" hidden>…</div>          solo se ve con enlace personal
  *   <div id="iv-confirmar"></div>                        aquí se dibuja la confirmación
@@ -73,6 +75,24 @@
     document.querySelectorAll('[data-iv-solo="general"]').forEach(function (e) { e.hidden = !!p });
   }
 
+  /* la mesa es opcional. No se le enseña a quien avisó que no va */
+  function mesa() { return g && !ejemplo && g.mesa && !(g.respondio && !g.personas.some(function (p) { return p.asiste })) ? g.mesa : '' }
+  function tuMesa() { return (g.lugares === 1 ? 'Tu mesa: ' : 'Su mesa: ') + mesa() }
+  function ponMesa() {
+    var m = mesa(), suyo = document.querySelectorAll('[data-iv="mesa"]'), solo = document.querySelectorAll('[data-iv-solo="mesa"]'), arriba = suyo.length > 0;
+    suyo.forEach(function (e) { e.textContent = m }); solo.forEach(function (e) { e.hidden = !m });
+    document.querySelectorAll('.iv-mesa').forEach(function (e) { e.remove() });
+    if (!m) return;
+    if (!arriba && !libre) document.querySelectorAll('[data-iv="lugares"]').forEach(function (e) {
+      var s = document.createElement('span'); s.className = 'iv-mesa'; s.style.display = 'block'; s.textContent = tuMesa(); e.parentNode.appendChild(s); arriba = true;
+    });
+    // en la confirmación sale cuando ya respondió, o siempre si la invitación no tiene dónde ponerla arriba
+    if (caja && (!arriba || g.respondio && (aviso || g.vencida || libre && plan.evento.vencida))) {
+      var p = document.createElement('p'), t = caja.querySelector('.iv-caja') || caja, a = t === caja && caja.querySelector('.iv-btn.iv-alt[data-x=cambiar]');
+      p.className = 'iv-mesa'; p.style.fontWeight = '600'; p.textContent = tuMesa(); if (a) caja.insertBefore(p, a); else t.appendChild(p);
+    }
+  }
+
   function mensaje(t, s) { caja.innerHTML = '<div class="iv-caja"><p class="iv-h" style="margin-top:0">' + esc(t) + '</p><p class="iv-sub">' + esc(s) + '</p></div>' }
 
   function respuesta() {
@@ -131,7 +151,8 @@
     });
   }
 
-  function pintar() {
+  function pintar() { dibujar(); ponMesa() }
+  function dibujar() {
     if (!caja) return;
     if (libre) return pintarLibre();
     var tag = ejemplo ? '<span class="iv-ej">Ejemplo: lo que marques no se guarda</span>' : '';
@@ -265,6 +286,7 @@
       if (g && g.respondio) aviso = true; // ya respondió: se ve su respuesta y el botón para cambiarla
       rellenar();
       if (caja) { if (g || libre) pintar(); else if (!d.evento) mensaje('La confirmación todavía no está disponible', 'Vuelve a abrir la invitación más tarde o escríbeles a los anfitriones.'); else if (COD) mensaje('Este enlace no es válido', 'Puede que esté incompleto. Pídeles a los anfitriones que te lo envíen otra vez.'); else mensaje('Confirma con tu enlace personal', 'Abre la invitación desde el enlace que te enviaron los anfitriones para confirmar.') }
+      if (!caja && g) ponMesa();
       emit('invitavale:listo', ejemplo || libre ? null : g);
       return ejemplo || libre ? null : g;
     }).catch(function (e) {
