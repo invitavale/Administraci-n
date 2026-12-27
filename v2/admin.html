@@ -22,13 +22,13 @@
 <script src="assets/comun.js?v=2"></script>
 <script>
 {
-const { $, esc, store, rpc, entrar, llave, BASE, urlInv, urlPanel, fechaHora, toast, copiar, modal, cerrar } = V2;
+const { $, esc, store, rpc, entrar, llave, BASE, urlInv, urlPanel, dia, fechaHora, toast, copiar, modal, cerrar } = V2;
 let pin = null, E = [], repos = null;
 const show = v => ['vEntrar', 'vPanel'].forEach(x => $(x).hidden = x !== v);
 async function cargar() {
   E = await rpc('iv2_adm_eventos', { p_admin: pin });
   $('evs').innerHTML = E.length ? E.map((e, k) => `<article class="tarjeta"><p class="marca">${e.tipo === 'xv' ? 'XV años' : 'Boda'}${e.plantilla ? ' · plantilla de muestra' : ''}</p><h2>${esc(e.titulo)}</h2><p class="hint">${esc(fechaHora(e.fecha_evento))}${e.lugar ? ' · ' + esc(e.lugar) : ''}</p>
-    <p style="margin-top:10px">${e.cupos ? `<b>${e.confirmados}</b> de ${e.cupos} cupos confirmados · ${e.invitaciones} ${e.invitaciones === 1 ? 'invitación' : 'invitaciones'}` : 'El cliente todavía no pone sus cupos ni la fecha'}</p>
+    <p style="margin-top:10px">${e.abierta ? `<b>${e.confirmados}</b> ${e.confirmados === 1 ? 'persona confirmada' : 'personas confirmadas'} · confirmación abierta${e.limite ? ' hasta el ' + esc(dia(e.limite)) : ', falta la fecha límite'}` : e.cupos ? `<b>${e.confirmados}</b> de ${e.cupos} cupos confirmados · ${e.invitaciones} ${e.invitaciones === 1 ? 'invitación' : 'invitaciones'}` : 'El cliente todavía no pone sus cupos ni la fecha'}</p>
     <div class="rev" data-rev="${k}"></div>
     <div class="acts"><a class="btn pri" href="./?e=${encodeURIComponent(e.repo)}">Abrir lista</a><button class="btn" data-a="copiar" data-k="${k}">Copiar panel del cliente</button><button class="btn" data-a="editar" data-k="${k}">Editar</button><button class="btn rojo" data-a="borrar" data-k="${k}">Borrar</button></div></article>`).join('') : '<p class="vacio">Todavía no hay eventos. Crea el primero.</p>';
   E.forEach(async (e, k) => { const r = await revisar(e.repo, e.fecha_evento), d = document.querySelector(`[data-rev="${k}"]`); if (d && r) d.innerHTML = r });
@@ -63,6 +63,10 @@ async function form(e) {
     <label for="mN">Nombres</label><input id="mN" maxlength="120" placeholder="Ej. Ana & Luis" value="${esc(e ? e.titulo : '')}">
     <label for="mF">Fecha y hora</label><input id="mF" type="datetime-local" value="${e ? aRD(e.fecha_evento) : ''}">
     <label for="mG">Lugar <small>(opcional)</small></label><input id="mG" value="${esc(e ? e.lugar || '' : '')}">
+    <label for="mO">¿Cómo confirman los invitados?</label><select id="mO"><option value="0">Personalizada: un enlace por invitado</option><option value="1">Abierta: un solo enlace para todos</option></select>
+    <div id="mOx" hidden><p class="hint">Cada quien escribe su nombre. Cualquiera que tenga el enlace puede confirmar.</p>
+      <label for="mMax">Personas por confirmación</label><input id="mMax" type="number" inputmode="numeric" min="1" max="10" value="${e && e.abierta || 2}"><p class="hint">Contando a quien confirma. Con 2, puede llevar un acompañante.</p>
+      <label for="mL2">Fecha límite para confirmar</label><input id="mL2" type="date" value="${e && e.limite || ''}"><p class="hint">Si la dejas vacía, el cliente la pone al entrar a su panel.</p></div>
     <label for="mP">PIN del cliente</label><input id="mP" value="${e ? '' : nuevoPin()}" placeholder="${e ? 'Déjalo vacío para no cambiarlo' : ''}" autocomplete="off">
     <label class="check"><input type="checkbox" id="mA"${e && e.alergias ? ' checked' : ''}><span>Preguntar por alergias o dieta<br><small>Sale en la confirmación. El invitado lo llena solo si quiere.</small></span></label>
     <label class="check"><input type="checkbox" id="mM"${e && e.plantilla ? ' checked' : ''}><span>Es una plantilla de muestra<br><small>Sin enlace personal, enseña una confirmación de ejemplo que no guarda nada.</small></span></label>
@@ -71,14 +75,16 @@ async function form(e) {
     if (!repo) throw new Error('Elige el repositorio de la invitación');
     if (!e && l) { const x = l.find(n => n.toLowerCase() === repo.toLowerCase()); if (!x) throw new Error(`No encuentro “${repo}” en tu GitHub. Revisa mayúsculas y guiones`); repo = x }
     if (!$('mF').value) throw new Error('Pon la fecha y la hora del evento');
+    if ($('mO').value === '1' && !(+$('mMax').value >= 1 && +$('mMax').value <= 10)) throw new Error('Las personas por confirmación van de 1 a 10');
     const p = $('mP').value.trim(), tit = $('mN').value.trim();
-    await rpc('iv2_adm_guardar', { p_admin: pin, p_nuevo: !e, p_repo: repo, p_tipo: $('mT').value, p_titulo: tit, p_fecha: $('mF').value + ':00-04:00', p_lugar: $('mG').value, p_pin: p, p_plantilla: $('mM').checked, p_alergias: $('mA').checked });
+    await rpc('iv2_adm_guardar', { p_admin: pin, p_nuevo: !e, p_repo: repo, p_tipo: $('mT').value, p_titulo: tit, p_fecha: $('mF').value + ':00-04:00', p_lugar: $('mG').value, p_pin: p, p_plantilla: $('mM').checked, p_alergias: $('mA').checked, p_abierta: $('mO').value === '1' ? +$('mMax').value || 0 : 0, p_limite: $('mO').value === '1' ? $('mL2').value || null : null });
     await cargar();
     if (!p) return toast('Cambios guardados');
     const m = `Hola, este es el panel de invitados de ${tit}:\n${urlPanel(repo)}\nTu PIN: ${p}`;
     modal(`<h2>${e ? 'PIN cambiado' : 'Evento creado'}</h2><p class="sub">Guarda el PIN: después no se puede volver a ver, solo cambiar.</p><div class="previa"><b>PIN: ${esc(p)}</b>${esc(urlPanel(repo))}</div><div class="acts"><button class="btn" data-cerrar>Cerrar</button><button class="btn" id="mC">Copiar mensaje</button><a class="btn wa" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(m)}">Enviar al cliente</a></div>`);
     $('mC').onclick = () => copiar(m, 'Mensaje copiado'); return false;
   });
+  const modo = () => $('mOx').hidden = $('mO').value !== '1'; $('mO').value = e && e.abierta ? '1' : '0'; $('mO').onchange = modo; modo();
   if (e) $('mT').value = e.tipo; else {
     $('mR').onchange = async () => { const n = $('mR').value.trim(); if (!n) return; $('mU').textContent = urlInv(n); if (/^(xv|quince)|xv/i.test(n) && !/boda/i.test(n)) $('mT').value = 'xv'; $('mV').innerHTML = await revisar(n) || '' };
   }
@@ -88,7 +94,7 @@ $('evs').onclick = ev => {
   const b = ev.target.closest('[data-a]'); if (!b) return; const e = E[+b.dataset.k];
   if (b.dataset.a === 'copiar') copiar(urlPanel(e.repo), 'Enlace del panel copiado');
   if (b.dataset.a === 'editar') form(e);
-  if (b.dataset.a === 'borrar') modal(`<h2>¿Borrar ${esc(e.titulo)}?</h2><p class="sub">Se borran sus ${e.invitaciones} invitaciones y todas las confirmaciones. Los enlaces dejan de funcionar y no se puede deshacer.</p><label for="mB">Escribe BORRAR para continuar</label><input id="mB" autocomplete="off"><div class="acts"><button class="btn" data-cerrar>Cancelar</button><button class="btn rojo" data-ok>Borrar evento</button></div>`, async () => { if ($('mB').value.trim().toUpperCase() !== 'BORRAR') throw new Error('Escribe BORRAR para continuar'); await rpc('iv2_adm_borrar', { p_admin: pin, p_repo: e.repo }); await cargar(); toast('Evento borrado') });
+  if (b.dataset.a === 'borrar') modal(`<h2>¿Borrar ${esc(e.titulo)}?</h2><p class="sub">Se borran ${e.abierta ? 'todas las confirmaciones' : `sus ${e.invitaciones} invitaciones y todas las confirmaciones`}. Los enlaces dejan de funcionar y no se puede deshacer.</p><label for="mB">Escribe BORRAR para continuar</label><input id="mB" autocomplete="off"><div class="acts"><button class="btn" data-cerrar>Cancelar</button><button class="btn rojo" data-ok>Borrar evento</button></div>`, async () => { if ($('mB').value.trim().toUpperCase() !== 'BORRAR') throw new Error('Escribe BORRAR para continuar'); await rpc('iv2_adm_borrar', { p_admin: pin, p_repo: e.repo }); await cargar(); toast('Evento borrado') });
 };
 $('eForm').onsubmit = async e => { e.preventDefault(); const b = $('eForm').querySelector('button'); b.disabled = true; $('eErr').textContent = ''; try { pin = await entrar(null, $('ePin').value.trim()); $('ePin').value = ''; await cargar(); show('vPanel') } catch (x) { $('eErr').textContent = x.message } b.disabled = false };
 (async () => { store.del('iv2-admin'); pin = store.get(llave()); if (pin) try { await cargar(); return show('vPanel') } catch (e) { if (/sesión/.test(e.message)) store.del(llave()); else $('eErr').textContent = e.message } show('vEntrar'); $('ePin').focus() })();
