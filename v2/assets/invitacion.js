@@ -16,6 +16,7 @@
  * ?i=CODIGO es el enlace personal; &prev=1 lo abre sin contar la visita.
  * Si el evento es de confirmación abierta, no hay enlaces personales: cada quien escribe su nombre
  * y su respuesta queda ligada a su teléfono, desde donde la puede cambiar.
+ * Si es semiabierta, hay un enlace por cantidad de personas: ?pase=CODIGO. El máximo de cada uno lo controla la base de datos.
  */
 (function () {
   'use strict';
@@ -26,6 +27,7 @@
   var REPO = decodeURIComponent(location.pathname.split('/')[1] || '');
   var g = null, caja = null, ejemplo = false, aviso = false, abierto = false, plan = null, nota = '';
   var libre = false, MIA = 'iv2-mia:' + REPO.toLowerCase(), mio = '', dudo = '';
+  var PASE = (q.get('pase') || '').trim().toLowerCase();
 
   function rpc(fn, args) {
     return fetch(SB_URL + '/rest/v1/rpc/' + fn, { method: 'POST', headers: { apikey: SB_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(args) })
@@ -108,17 +110,18 @@
   function pintarLibre() {
     var e = plan.evento, tag = ejemplo ? '<span class="iv-ej">Ejemplo: lo que escribas no se guarda</span>' : '', yo = g && g.personas.filter(function (p) { return p.origen === 'anfitrion' })[0], va = !!(yo && yo.asiste);
     var quien = g ? yLista(g.personas.filter(function (p) { return p.asiste }).map(function (p) { return p.nombre })) : '';
+    if (e.enlace_ok === false && !g) return mensaje('Confirma con el enlace que te enviaron', 'Abre la invitación desde el enlace que te enviaron los anfitriones para confirmar.');
     if (!e.limite) return mensaje('La confirmación todavía no está disponible', 'Vuelve a abrir la invitación más tarde o escríbeles a los anfitriones.');
     if (e.vencida) return g ? mensaje(va ? 'Confirmado: ' + quien : 'Nos avisaste que no podrás asistir', 'La fecha para hacer cambios fue el ' + fecha(e.limite) + '. Si necesitas cambiar algo, escríbeles a los anfitriones.')
       : mensaje('El tiempo para confirmar ya pasó', 'La fecha límite fue el ' + fecha(e.limite) + '. Si aún quieres asistir, escríbeles a los anfitriones.');
     if (aviso && g) {
       caja.innerHTML = tag + '<p class="iv-h" role="status">' + esc(va ? txt('gracias', '¡Gracias por confirmar!') : txt('gracias-no', 'Gracias por avisarnos')) + '</p>' +
         '<p class="iv-sub">' + esc(va ? 'Confirmado: ' + quien : txt('extrano', 'Te vamos a extrañar, ' + (yo ? yo.nombre : '') + '.')) + '</p>' +
-        '<button type="button" class="iv-btn iv-alt" data-x="cambiar">Cambiar mi respuesta</button><button type="button" class="iv-link" data-x="otra">Confirmar a otra persona desde este teléfono</button><p class="iv-nota">Puedes cambiarla hasta el ' + esc(fecha(e.limite)) + '.</p>';
+        '<button type="button" class="iv-btn iv-alt" data-x="cambiar">Cambiar mi respuesta</button>' + (e.semi ? '' : '<button type="button" class="iv-link" data-x="otra">Confirmar a otra persona desde este teléfono</button>') + '<p class="iv-nota">Puedes cambiarla hasta el ' + esc(fecha(e.limite)) + '.</p>';
       return;
     }
     if (!abierto) {
-      caja.innerHTML = '<button type="button" class="iv-btn iv-abrir" data-x="abrir" aria-expanded="false">Confirmar asistencia</button><p class="iv-nota">Tienes hasta el ' + esc(fecha(e.limite)) + '.</p>';
+      caja.innerHTML = '<button type="button" class="iv-btn iv-abrir" data-x="abrir" aria-expanded="false">Confirmar asistencia</button><p class="iv-nota">' + (e.semi ? 'Invitación válida para ' + (e.abierta === 1 ? 'una persona' : e.abierta + ' personas') + '. ' : '') + 'Tienes hasta el ' + esc(fecha(e.limite)) + '.</p>';
       return;
     }
     caja.innerHTML = tag + '<p class="iv-h">¿Nos acompañas?</p><label class="iv-et">Tu nombre y apellido<input type="text" data-yo maxlength="120" autocomplete="name" placeholder="Ej. Ana Pérez" value="' + esc(yo ? yo.nombre : '') + '"></label>' +
@@ -142,7 +145,7 @@
     // el código se guarda antes de enviar: si se cae el internet, el segundo intento no duplica la respuesta
     if (!mio) { mio = azar(); if (!ejemplo) guardado(mio) }
     (ejemplo ? Promise.resolve({ evento: plan.evento, invitado: { lugares: 1 + ac.length, mensaje: msg, respondio: true, personas: [{ id: 'y', nombre: nom, origen: 'anfitrion', asiste: si, alergia: al }].concat(ac.map(function (n, k) { return { id: 'a' + k, nombre: n, origen: 'invitado', asiste: true } })) } })
-      : rpc('iv2_confirmar_abierta', { p_repo: REPO, p_codigo: mio, p_asiste: si, p_nombre: nom, p_acomp: ac, p_mensaje: msg, p_alergia: al })).then(function (r) {
+      : rpc('iv2_confirmar_abierta', { p_repo: REPO, p_codigo: mio, p_asiste: si, p_nombre: nom, p_acomp: ac, p_mensaje: msg, p_alergia: al, p_enlace: PASE || null })).then(function (r) {
       plan = r; g = r.invitado; aviso = true; dudo = ''; pintar(); caja.scrollIntoView({ block: 'center', behavior: 'smooth' });
       emit('invitavale:respondido', { asiste: si });
     }).catch(function (m) {
@@ -268,7 +271,10 @@
   function iniciar() {
     caja = document.getElementById('iv-confirmar');
     if (caja) { css(); caja.addEventListener('click', clic); caja.addEventListener('change', cambio); caja.innerHTML = '<p class="iv-sub">Cargando…</p>' }
-    return rpc('iv2_abrir', { p_repo: REPO, p_codigo: COD || guardado() }).then(function (d) {
+    // quien ya abrió su enlace en este teléfono puede volver por el enlace corto
+    try { PASE = PASE || localStorage.getItem(MIA + ':pase') || '' } catch (e) {}
+    return rpc('iv2_abrir', { p_repo: REPO, p_codigo: COD || guardado(), p_enlace: PASE || null }).then(function (d) {
+      if (d.evento && d.evento.semi && d.evento.enlace_ok) try { localStorage.setItem(MIA + ':pase', PASE) } catch (e) {}
       plan = d; g = d.invitado; libre = !!(d.evento && d.evento.abierta);
       if (!libre && !COD) g = null; // lo guardado en el teléfono solo vale para la confirmación abierta
       if (libre) {

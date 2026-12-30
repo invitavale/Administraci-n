@@ -107,9 +107,15 @@ function pintar() {
     $('pSub').textContent = [new Date(e.fecha_evento).toLocaleDateString('es-DO', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'America/Santo_Domingo' }), e.lugar].filter(Boolean).join(' · ');
     $('rDe').textContent = conf === 1 ? 'persona confirmada' : 'personas confirmadas';
     $('rCif').innerHTML = `<span class="c-si"><i class="pt"></i>${si} ${si === 1 ? 'respuesta' : 'respuestas'} de que sí</span><span class="c-no"><i class="pt"></i>${no} de que no</span>`;
-    const u = urlInv(e.repo), m = (e.tipo === 'boda' ? 'Con mucho cariño te invitamos a nuestra boda. Será un honor compartir contigo este día tan especial.' : `Con mucho cariño te invitamos a los XV años de ${e.titulo.replace(/^\s*(mis\s+)?(xv|quince|15)(\s+años)?(\s+de)?\s+/i, '')}.`) + ` Aquí está tu invitación:\n${u}`;
+    const u = urlInv(e.repo), dice = u => (e.tipo === 'boda' ? 'Con mucho cariño te invitamos a nuestra boda. Será un honor compartir contigo este día tan especial.' : `Con mucho cariño te invitamos a los XV años de ${e.titulo.replace(/^\s*(mis\s+)?(xv|quince|15)(\s+años)?(\s+de)?\s+/i, '')}.`) + ` Aquí está tu invitación:\n${u}`, m = dice(u);
     $('cajaA').innerHTML = `<h2>Tu enlace para todos</h2><p class="hint" style="overflow-wrap:anywhere">${esc(u)}</p><p class="hint">Envía el mismo enlace a todos. Cada quien escribe su nombre${ab > 1 ? ` y puede confirmar hasta ${ab} personas` : ''}.</p><div class="acts"><a class="btn wa" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(m)}">${IC.wa}Enviar por WhatsApp</a><button class="btn" id="aCop">${IC.copiar}Copiar enlace</button></div>`;
     $('aCop').onclick = () => copiar(u);
+    // semiabierta: un enlace por cantidad de personas
+    if (e.enlaces) {
+      const L = e.enlaces.map(c => u + '?pase=' + c), P = n => n === 1 ? '1 persona' : n + ' personas';
+      $('cajaA').innerHTML = `<h2>Tus enlaces</h2><p class="hint">Envía a cada quien el enlace según cuántas personas invitas. Cada enlace lo puedes enviar a varios invitados: ellos escriben sus nombres y no pueden pasar de esa cantidad.</p>` + L.map((x, k) => `<div style="margin-top:18px"><b>Para ${P(k + 1)}</b><p class="hint" style="overflow-wrap:anywhere;margin-top:2px">${esc(x)}</p><div class="acts" style="margin-top:8px"><a class="btn wa" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(dice(x))}">${IC.wa}WhatsApp</a><button class="btn" data-cop="${k}" aria-label="Copiar el enlace para ${P(k + 1)}">${IC.copiar}Copiar</button></div></div>`).join('');
+      $('cajaA').querySelectorAll('[data-cop]').forEach(b => b.onclick = () => copiar(L[+b.dataset.cop], `Enlace para ${P(+b.dataset.cop + 1)} copiado`));
+    }
   }
   const act = R.filter(r => !r.vencida), tarde = I.filter(g => est(g) === 'tarde').length, fin = isoRD(e.fecha_evento) < e.hoy;
   $('aviso').innerHTML = fin ? `<div class="aviso"><b>El evento ya pasó</b><p>Los datos se borran 30 días después del evento. Descarga el Excel si quieres guardarlos.</p></div>`
@@ -192,7 +198,7 @@ const nuevaRonda = () => pideFecha('Ronda nueva', `Las invitaciones que crees en
 $('vPanel').addEventListener('click', ev => {
   if (ev.target.closest('[data-ronda]')) return nuevaRonda();
   const f = ev.target.closest('[data-fecha]'); if (!f) return; const r = S.d.rondas.find(x => x.id === f.dataset.fecha);
-  if (AB()) return pideFecha('Fecha límite', 'Después de ese día, a las 11:59 p. m. de República Dominicana, ya nadie puede confirmar. El enlace sigue siendo el mismo.', r.fecha_limite, async x => { await api('iv2_ronda', { p_id: r.id, p_fecha: x }); toast('Fecha cambiada') });
+  if (AB()) return pideFecha('Fecha límite', `Después de ese día, a las 11:59 p. m. de República Dominicana, ya nadie puede confirmar. ${S.d.evento.enlaces ? 'Los enlaces siguen siendo los mismos.' : 'El enlace sigue siendo el mismo.'}`, r.fecha_limite, async x => { await api('iv2_ronda', { p_id: r.id, p_fecha: x }); toast('Fecha cambiada') });
   pideFecha(`Fecha de la ronda ${r.numero}`, 'Cambia para todas las invitaciones de esta ronda, también las que ya enviaste. Los enlaces siguen siendo los mismos.' + (r.vencida ? ' <b>Si quieres dejarlas cerradas e invitar a otras personas, crea una ronda nueva.</b>' : ''), r.fecha_limite, async x => { await api('iv2_ronda', { p_id: r.id, p_fecha: x }); toast('Fecha cambiada') });
 });
 $('rCup').onclick = () => modal(`<h2>Total de cupos</h2><label for="mC">¿Cuántas personas caben?</label><input id="mC" type="number" inputmode="numeric" min="1" max="2000" value="${S.d.evento.cupos}"><p class="hint">Ahora hay ${cup(S.d.evento.ocupados)} ${S.d.evento.ocupados === 1 ? 'ocupado' : 'ocupados'}.</p><div class="acts"><button class="btn" data-cerrar>Cancelar</button><button class="btn pri" data-ok>Guardar</button></div>`, async () => { await api('iv2_cupos', { p_cupos: +$('mC').value || null }); await cargar() });
